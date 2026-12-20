@@ -229,9 +229,10 @@ void CropMakerView::slot_mouseMoved(QPointF spt)
 
 void CropMakerView::slot_mouseReleased(QPointF spt)
 {
+    Q_UNUSED(spt);
     if (!viewControl()->isEnabled(Layer::Type::Crop)) return;
 
-    setMousePos(spt);
+    //setMousePos(spt);
 
     if (debugMouse) qDebug() << "release" << mousePos << screenToModel(mousePos);
 

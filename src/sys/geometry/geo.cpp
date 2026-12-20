@@ -1612,9 +1612,8 @@ qreal Geo::angle(const QLineF &l0,const QLineF &l)
     if (l0.isNull() || l.isNull())
         return 0;
     qreal cos_line = (l0.dx()*l.dx() + l0.dy()*l.dy()) / (l0.length()*l.length());
-    qreal rad = 0;
-    // only accept cos_line in the range [-1,1], if it is outside, use 0 (we return 0 rather than PI for those cases)
-    if (cos_line >= -1.0 && cos_line <= 1.0) rad = qAcos( cos_line );
+    // rounding can put cos_line just outside [-1,1]
+    qreal rad = qAcos(qBound(-1.0, cos_line, 1.0));
     return rad * 360 / M_2PI;
 }
 

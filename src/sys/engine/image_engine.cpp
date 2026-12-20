@@ -659,7 +659,7 @@ bool ImageEngine::slot_imageKeyPressed(QKeyEvent * k)
         // quit
         closeAllImageViewers();
         Sys::localCycle = false;
-        emit sig_end();
+        QTimer::singleShot(0, this, &ImageEngine::sig_end);    // runs after the popup's key handler returns
         return true;
 
     case'P':

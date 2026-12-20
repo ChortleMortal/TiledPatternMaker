@@ -102,6 +102,7 @@ protected:
     QGroupBox   * createConstructionGroup();
 
     void updateStyleSelections();
+    QStringList styleContents();
     void refreshStatusBox();
     void tallySelects();
     void tallyCropButtons();
@@ -145,6 +146,7 @@ private:
     QButtonGroup  * importGroup;
 
     QComboBox     * validStyles;    // styles which have style maps
+    QStringList     displayedStyles;  // styleContents() when validStyles was last built
 
     VersionedFile   lastNamedTemplate;
     VersionedName   lastNamedMap;

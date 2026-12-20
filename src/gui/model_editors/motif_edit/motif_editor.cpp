@@ -168,20 +168,15 @@ void MotifEditor::addExtender()
 }
 
 // called by MotiEditorWidget::slot_deleteConnector
-void MotifEditor::deleteExtender()
+void MotifEditor::deleteExtender(int index)
 {
-    // deletes the last extender
     auto motif = wMotif.lock();
     if (motif)
     {
         auto extenders = motif->getExtenders();
-        if (extenders.count())
+        if (index >= 0 && index < extenders.count())
         {
-            ExtenderPtr ep = extenders.last();
-            if (ep)
-            {
-                motif->deleteExtender(ep);
-            }
+            motif->deleteExtender(extenders[index]);
         }
     }
 }

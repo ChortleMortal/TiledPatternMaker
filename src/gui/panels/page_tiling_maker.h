@@ -95,6 +95,7 @@ private slots:
 
     void singleton_changed(bool checked);
     void slot_hideVectors(bool checked);
+    void slot_anchorVectors(bool checked);
     void slot_mergeTilings();
 
     void slot_setDistortion();
@@ -153,8 +154,10 @@ private:
 
     void buildTableEntry(PlacedTilePtr pf, int col, QString inclusion);
     void refreshTableEntry(PlacedTilePtr pf, int col, QString inclusion);
+    size_t tileTableHash();
 
     WeakTilingPtr   currentTiling;
+    size_t          shownTableHash = 0;
 
     QTabWidget    * tabWidget;
     FloatableTab  * controlTab;
@@ -220,7 +223,6 @@ private:
 
     QPushButton     * pbRender;
     QCheckBox       * chkPropagate;
-    QCheckBox       * chkTileAnchorMode;
 
     QAbstractButton * lastChecked;
     QAbstractButton * lastChecked2;

@@ -163,6 +163,7 @@ void MosaicMaker::sm_takeDown(MosaicPtr mosaic)
     if (border && border->getRequiresConversion())
     {
         auto style  = mosaic->getFirstRegularStyle();
+        style->forceLayerRecalc(false);     // applies the style's legacy-centre correction before its xform is copied
         auto xf     = style->getModelXform();
         border->setModelXform(xf,true,Sys::nextSigid());
         border->legacy_convertToModelUnits();
@@ -388,8 +389,10 @@ StylePtr MosaicMaker::makeStyle(StylePtr style, eStyleType newType)
         newStyle = make_shared<TileColors>(style);
         break;
     case STYLE_BORDER:
-        newStyle = make_shared<BorderPlain>(_mosaic.get());
-        break;
+    {
+        BorderPtr border = std::dynamic_pointer_cast<Border>(style);
+        newStyle = (border) ? border->clone() : make_shared<BorderPlain>(_mosaic.get());
+    }   break;
     case STYLE_NONE:
         Q_ASSERT(false);
         break;

@@ -15,7 +15,6 @@ public:
 
     Xform           getXform ()     { return _xf; }
     MapType         getType()       { return maptype; }
-    QSize           getViewSize()   { return _viewSize; }
 
 private:
     Xform           _xf;

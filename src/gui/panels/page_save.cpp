@@ -185,6 +185,18 @@ void page_save::setup()
         chkSaveBkgd->setChecked(!mosaic || mosaicName == Sys::defaultMosaicName);
     }
 
+    // also on when the background has changed to one neither the tiling nor the mosaic holds
+    BkgdRecord bkgd = Sys::backgroundImage->toRecord();
+    if (bkgd != lastBkgd)
+    {
+        lastBkgd = bkgd;
+        TilingPtr tiling = tilingMaker->getSelectedTiling();
+        bool inTiling = tiling && bkgd == tiling->getBkgdRecord();
+        bool inMosaic = mosaic && bkgd == mosaic->getBkgdRecord();
+        if (!inTiling && !inMosaic)
+            chkSaveBkgd->setChecked(true);
+    }
+
     auto tilings = tilingMaker->getTilings();
     Q_ASSERT(!tilings.isEmpty());
 
@@ -451,12 +463,15 @@ bool page_save::saveTiling()
         return false;
     }
 
-    if (tiling->unit().numIncluded() == 0)
+    // a tiling without tiles is still worth saving as a workspace for its background image
+    // (placement, keystone) and construction lines - only refuse when there is nothing at all
+    bool hasBkgd = chkSaveBkgd->isChecked() && Sys::backgroundImage->isLoaded();
+    if (tiling->unit().numIncluded() == 0 && !hasBkgd && tiling->getConstructionLines().isEmpty())
     {
         QMessageBox box(panel);
         box.setIcon(QMessageBox::Warning);
         box.setWindowTitle("Save Tiling");
-        box.setText("There are no placed tiles.  Please add some tiles.");
+        box.setText("There is nothing to save: no placed tiles, background image, or construction lines.");
         box.exec();
         return false;
     }
@@ -484,12 +499,18 @@ bool page_save::saveTiling()
         box.setIcon(QMessageBox::Warning);
         box.setWindowTitle("Save Tiling");
         box.setText("Construction lines have not been saved to the tiling");
-        box.setInformativeText("Use Save on the Tiling Maker C-Lines tab to include them");
-        box.setStandardButtons(QMessageBox::Ignore | QMessageBox::Cancel);
-        box.setDefaultButton(QMessageBox::Cancel);
-        if (box.exec() == QMessageBox::Cancel)
+        QPushButton * cancelBtn = box.addButton("Cancel",            QMessageBox::RejectRole);
+        QPushButton * saveBtn   = box.addButton("Save C-lines too",  QMessageBox::AcceptRole);
+        box.addButton("Proceed", QMessageBox::DestructiveRole);
+        box.setDefaultButton(saveBtn);
+        box.exec();
+        if (box.clickedButton() == cancelBtn)
         {
             return false;
+        }
+        if (box.clickedButton() == saveBtn)
+        {
+            tilingMaker->saveConstructionLines();
         }
     }
 

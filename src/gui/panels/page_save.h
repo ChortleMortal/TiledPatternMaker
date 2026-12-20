@@ -5,6 +5,7 @@
 #include <QLabel>
 #include <QTextEdit>
 #include "gui/panels/panel_page.h"
+#include "model/tilings/backgroundimage.h"
 
 typedef std::shared_ptr<class Tiling> TilingPtr;
 
@@ -52,4 +53,5 @@ private:
     QLabel      * requiresSave;
     QCheckBox   * chkSaveBkgd;
     QString       lastMosaicName;
+    BkgdRecord    lastBkgd;
 };

@@ -71,6 +71,7 @@ public:
     void              removeTileMotif(const TileMotifPtr & tileMotif);
     TileMotifSet    & getTileMotifs()       { return _tileMotifSet; }
     TileMotifPtr      getTileMotif(int index);
+    TileMotifPtr      getTileMotif(const TilePtr & tile);
     bool              containsTileMotif(TileMotifPtr tileMotif);
 
     bool              hasContent();

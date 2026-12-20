@@ -225,8 +225,7 @@ public:
     bool    tm_fillOnLoad;
     bool    tm_snapToGrid;
     bool    tm_snapOnly;
-    bool    tm_tileAnchorMode;      // when enabled, adjusting the selected tile re-snaps tiles linked to it by tile anchors
-    bool    tm_vectorAnchorMode;    // when enabled, translation-vector ends re-bind to whatever tile they land on
+    bool    tm_tileAnchorMode;      // when enabled, the edge mid-point menu can create and remove tile anchors
     int     tm_tileOpacity;        // 0-100, opacity of tile fill colors in the tiling maker view
     int     tm_poly_side_count;    // number of selected vertices when drawing polygons.
     qreal   tm_poly_rotation;      // regular polygon tile rotation

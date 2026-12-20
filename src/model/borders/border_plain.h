@@ -17,6 +17,8 @@ public:
     BorderPlain(Mosaic * parent, QSizeF sz,        qreal width, QColor color);
     BorderPlain(Mosaic * parent);
 
+    virtual BorderPtr clone() override;
+
     virtual void createStyleRepresentation() override;
     virtual void draw(GeoGraphics * gg) override;
 

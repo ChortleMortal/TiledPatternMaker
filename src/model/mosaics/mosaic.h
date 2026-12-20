@@ -37,7 +37,7 @@ public:
     // loaded styles
     void        addStyle(StylePtr style);   // adds at front
     void        addStyleOnTop(StylePtr style);  // adds at back (painted last)
-    void        replaceStyle(StylePtr oldStyle, StylePtr newStyle);
+    bool        replaceStyle(StylePtr oldStyle, StylePtr newStyle);
     int         moveUp(StylePtr style);
     int         moveDown(StylePtr style);
     void        deleteStyle(StylePtr style);

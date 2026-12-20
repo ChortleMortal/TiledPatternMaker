@@ -73,6 +73,10 @@ public:
     MapPtr      copy() const;       // duplictes the contents
     MapPtr      recreate() const;   // make a new map with similar content
     void        rebuildD();         // rebuild from scratch
+
+    // cell indices beyond this, or non-finite, cannot be converted to qint64
+    static constexpr qreal MAX_CELL_INDEX = 1e15;
+    static void gridCell(const QPointF & pt, qreal cellSize, qint64 & cx, qint64 & cy);
     void        clear();            // reclaim memory
 
     MapPtr      getTransformed(const QTransform & T) const;
@@ -235,11 +239,15 @@ private:
     // the map has grown enough since then that edgeGridCell (average edge
     // length at that point) is worth re-measuring - see findIntersections.
     mutable qsizetype                       edgeGridBuiltAtCount = 0;
+    // edges spanning more than MAX_EDGE_CELLS cells (or non-finite) are kept here, not in edgeGrid
+    static constexpr qreal                  MAX_EDGE_CELLS = 4096;
+    mutable QVector<EdgePtr>                edgeGridOversized;
 
     void          _invalidateEdgeGrid() const { edgeGridValid = false; }
     void          _rebuildEdgeGrid() const;
     static void   _edgeBBox(const EdgePtr & e, qreal & minX, qreal & maxX, qreal & minY, qreal & maxY);
-    void          _edgeCellRange(const EdgePtr & e, qint64 & cx0, qint64 & cx1, qint64 & cy0, qint64 & cy1) const;
+    bool          _edgeCellRange(const EdgePtr & e, qint64 & cx0, qint64 & cx1, qint64 & cy0, qint64 & cy1) const;
+    QVector<EdgePtr> _edgeCandidates(const EdgePtr & cutter);
     void          _addEdgeToGrid(const EdgePtr & e) const;
     void          _removeEdgeFromGrid(const EdgePtr & e) const;
 

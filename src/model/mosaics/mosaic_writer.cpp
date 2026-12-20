@@ -33,6 +33,7 @@
 #include "sys/geometry/crop.h"
 #include "sys/geometry/edge.h"
 #include "sys/geometry/map.h"
+#include "sys/geometry/map_cleanser.h"
 #include "sys/geometry/map_verifier.h"
 #include "sys/geometry/vertex.h"
 #include "sys/qt/tpm_io.h"
@@ -1034,7 +1035,10 @@ void MosaicWriter::setPrototype(QTextStream & ts, ProtoPtr pp)
     if (cleanseLevel > 0)
     {
         ts << "<Cleanse>" << QString::number(cleanseLevel,16) << "</Cleanse>" << endl;
-        ts << "<Sensitivity>" << sensitivity << "</Sensitivity>" << endl;
+        if (cleanseLevel & coalescePoints)
+        {
+            ts << "<Sensitivity>" << sensitivity << "</Sensitivity>" << endl;
+        }
     }
 
     TileMotifSet timos = pp->getTileMotifs();
@@ -1188,7 +1192,10 @@ void MosaicWriter::setMotifCommon(QTextStream & ts, MotifPtr motif)
     if (motif->getCleanse() > 0)
     {
         ts << "<Cleanse>" << motif->getCleanse() << "</Cleanse>" << endl;
-        ts << "<Sensitivity>" << motif->getCleanseSensitivity() << "</Sensitivity>" << endl;
+        if (motif->getCleanse() & coalescePoints)
+        {
+            ts << "<Sensitivity>" << motif->getCleanseSensitivity() << "</Sensitivity>" << endl;
+        }
     }
 }
 

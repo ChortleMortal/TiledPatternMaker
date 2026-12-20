@@ -767,9 +767,10 @@ void MapEditorView::slot_mouseMoved(QPointF spt)
 
 void MapEditorView::slot_mouseReleased(QPointF spt)
 {
+    Q_UNUSED(spt);
     if (!viewControl()->isEnabled(Type::MapEditor)) return;
 
-    setMousePos(spt);
+    //setMousePos(spt);
 
     if (debugMouse) qDebug() << "release" << mousePos << screenToModel(mousePos);
 

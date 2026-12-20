@@ -351,10 +351,12 @@ void MotifEditorWidget::slot_addExtender()
 
 void MotifEditorWidget::slot_deleteExtender()
 {
+    // tab 0 is the motif editor, tab i is extender i-1
+    int index = frontThirdWidget->currentIndex() - 1;
     MotifEditor * ed = frontThirdWidget->getCurrentEditor();
-    if (ed)
+    if (ed && index >= 0)
     {
-        ed->deleteExtender();
+        ed->deleteExtender(index);
 
         auto del  = delegatedTileMotif.lock();
         delegateLowerThird(del,true);
@@ -375,10 +377,10 @@ void MotifEditorWidget::slot_cleanse()
     auto rv = dlg.exec();
     if (rv == QDialog::Accepted)
     {
-        level = dlg.fromCheckboxes();
-        sens  = dlg.getSsnsitivity();
-        motif->setCleanse(level);
-        motif->setCleanseSensitivity(sens);
+        QPair<uint,qreal> results;
+        results = dlg.getResults();
+        motif->setCleanse(results.first);
+        motif->setCleanseSensitivity(results.second);
         frontThirdWidget->getCurrentEditor()->motifModified(timo->getMotif());
         //motif->resetMotifMap();
         //motif->buildMotifMap();

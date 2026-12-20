@@ -69,6 +69,13 @@ BorderPlain::BorderPlain(Mosaic * parent) : Border(parent)
     setUseViewSize(true);
 }
 
+BorderPtr BorderPlain::clone()
+{
+    auto bp = std::make_shared<BorderPlain>(parent);
+    bp->copyFrom(*this);
+    return bp;
+}
+
 void BorderPlain::createStyleRepresentation()
 {
     if (styled)
@@ -76,7 +83,7 @@ void BorderPlain::createStyleRepresentation()
 
     if (getUseViewSize())
     {
-        setBorderSize(viewControl()->viewSize());
+        setBorderSize(viewControl()->getCanvas()->getViewSize());
     }
 
     bmap = std::make_shared<Map>("Border");

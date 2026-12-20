@@ -36,11 +36,13 @@ protected:
     void joinColinearEdges();
     bool coalesceVertices(qreal tolerance);
     void combineLinearEdges(const EdgePtr & a, const EdgePtr & b, const VertexPtr & common, NeighbourMap & nmap);
+    void cutOverlap(const EdgePtr & longer, const VertexPtr & common, const VertexPtr & cut, NeighbourMap & nmap);
     void deDuplicateEdges(const NeighboursPtr & vec);
     void removeVerticesWithEdgeCount(uint edgeCount);
 
 private:
     bool joinOneColinearEdge(NeighbourMap & nmap);
+    bool cutOneOverlap(NeighbourMap & nmap);
 
     Map * map;
 };

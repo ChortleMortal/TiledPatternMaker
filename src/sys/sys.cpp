@@ -96,6 +96,7 @@ bool Sys::localCycle        = false;
 bool Sys::primaryDisplay    = false;
 bool Sys::startupAutoloading = false;
 bool Sys::tm_hideTiles      = false;
+bool Sys::tm_anchorVectors  = false;
 bool Sys::hideCircles       = false;
 bool Sys::bm_editBorder     = false;
 bool Sys::showCenterDebug   = false;

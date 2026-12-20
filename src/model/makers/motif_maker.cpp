@@ -371,22 +371,28 @@ void MotifMaker::sm_takeUp(MotifEvent &motifEvent)
     {
         auto tile = motifEvent.tile;
         Q_ASSERT(tile);
-        auto timo = motifData.getTileMotif(tile);
+        // the edited tiling's prototype, which need not be the one Motif Maker shows
+        auto proto = protoData.getPrototype(tiling);
+        TileMotifPtr timo;
+        if (proto)
+            timo = proto->getTileMotif(tile);
         if (timo)
         {
             auto motif = timo->getMotif();
             if (motif)
             {
                 motif->resetMotifMap();
+                motif->build();     // viewers use getValidMotifMap() which does not build
                 if (getPropagate())
                 {
                     sm_resetProtoMaps();
                     MosaicEvent mosaicEvent;
                     mosaicEvent.event     = MosaicMaker::Event::ProtoChanged;
-                    mosaicEvent.prototype = protoData.getPrototype(tiling);
+                    mosaicEvent.prototype = proto;
                     mosaicMaker->sm_takeUp(mosaicEvent);
                 }
-                motifData.show(timo);
+                if (motifData.getTileMotif(tile))
+                    motifData.show(timo);
             }
         }
     }   break;
@@ -401,7 +407,7 @@ void MotifMaker::sm_takeUp(MotifEvent &motifEvent)
         if (proto)
         {
             //Q_ASSERT(tiling == proto->getTiling());
-            auto timo = motifData.getTileMotif(tile);
+            auto timo = proto->getTileMotif(tile);
             if (timo)
             {
                 timo->recreateMotifWhenRgularityChanged();
@@ -410,10 +416,11 @@ void MotifMaker::sm_takeUp(MotifEvent &motifEvent)
                     sm_resetProtoMaps();
                     MosaicEvent mosaicEvent;
                     mosaicEvent.event     = MosaicMaker::Event::ProtoChanged;
-                    mosaicEvent.prototype = protoData.getPrototype(tiling);
+                    mosaicEvent.prototype = proto;
                     mosaicMaker->sm_takeUp(mosaicEvent);
                 }
-                motifData.show(timo);
+                if (motifData.getTileMotif(tile))
+                    motifData.show(timo);
             }
         }
     }   break;
@@ -427,19 +434,20 @@ void MotifMaker::sm_takeUp(MotifEvent &motifEvent)
         {
             //Q_ASSERT(tiling == proto->getTiling());
             Q_ASSERT(proto);
-            auto timo = motifData.getTileMotif(ptile->getTile());  // turns out it doesn't matter if unique or not
+            auto timo = proto->getTileMotif(ptile->getTile());  // turns out it doesn't matter if unique or not
             if (timo)
             {
-                timo->recreateMotifFromChangedTile();
+                // placement does not change the tile, so the motif (incl. its N) stays as is
                 if (getPropagate())
                 {
                     sm_resetProtoMaps();
                     MosaicEvent mosaicEvent;
                     mosaicEvent.event     = MosaicMaker::Event::ProtoChanged;
-                    mosaicEvent.prototype = protoData.getPrototype(tiling);
+                    mosaicEvent.prototype = proto;
                     mosaicMaker->sm_takeUp(mosaicEvent);
                 }
-                motifData.show(timo);
+                if (motifData.getTileMotif(ptile->getTile()))
+                    motifData.show(timo);
             }
         }
     }   break;

@@ -16,10 +16,10 @@ class DlgCleanse : public QDialog
 public:
     DlgCleanse(MapPtr map, uint cleanseLevel, qreal sensitivity, QWidget * parent = nullptr);
 
-    uint  fromCheckboxes();
-    qreal getSsnsitivity() { return sensitivity; }
+    QPair<uint,qreal> getResults();
 
 protected:
+    uint fromCheckboxes();
     void toCheckboxes(uint level);
     void setStatus(QLabel * label);
 
@@ -48,7 +48,7 @@ private:
     QLabel        * status2;
 
     MapPtr      map;
-    qreal       sensitivity;
+    qreal       _sensitivity;
 };
 
 class QuicksetCleanse : public QDialog

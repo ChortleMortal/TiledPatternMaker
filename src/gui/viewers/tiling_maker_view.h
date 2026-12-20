@@ -67,15 +67,16 @@ public:
 
     enum class ConstructionEndpointState { None, Near, Match };
 
-    // construction lines and translation vectors live in canvas space, not model space -
+    // construction lines live in canvas space, not model space -
     // they must never be warped by canvas distortion, unlike the tiles they're drawn alongside.
     QPointF undistortedScreenToModel(QPointF spt);
     QPointF undistortedModelToScreen(QPointF wpt);
     QLineF  undistortedModelToScreen(QLineF line);
+    QPointF undistortedToModel(QPointF pt);
 
     int     findConstructionLineNear(QPointF spt);
     int     findConstructionEndpointNear(int lineIndex, QPointF spt);
-    bool    findConstructionSnapCandidate(QPointF spt, QPointF & outPt, PlacedTileSelectorPtr ignore = PlacedTileSelectorPtr(), int excludeLineIndex = -1);
+    bool    findConstructionSnapCandidate(QPointF spt, QPointF & outPt, PlacedTileSelectorPtr ignore = PlacedTileSelectorPtr(), int excludeLineIndex = -1, bool includeTileEdges = true);
     QPointF findConstructionSnapPoint(QPointF spt);
     ConstructionEndpointState classifyConstructionEndpoint(QPointF pt, int excludeLineIndex);
     int  getSelectedConstructionLine()             { return selectedConstructionLine; }

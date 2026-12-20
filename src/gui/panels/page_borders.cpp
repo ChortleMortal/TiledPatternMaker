@@ -25,7 +25,7 @@ using std::make_shared;
 
 page_borders::page_borders(ControlPanel * apanel)  : panel_page(apanel,PAGE_BORDER_MAKER,"Border Maker")
 {
-    pageStatusString = "Left-click inside crop to display and move";
+    pageStatusString = "With Edit on, drag inside the border shape to move it, or a corner to resize it";
 
     // create button
     QPushButton * pbLoadCrop  = new QPushButton("Load from Mosaic Crop");
@@ -65,8 +65,6 @@ page_borders::page_borders(ControlPanel * apanel)  : panel_page(apanel,PAGE_BORD
     hbox2->addWidget(cropTypes);
     hbox2->addSpacing(21);
     hbox2->addWidget(chkUseViewSize);
-    hbox2->addSpacing(21);
-    hbox2->addWidget(btnEdit);
     hbox2->addStretch();
 
     // stacked layout
@@ -87,9 +85,17 @@ page_borders::page_borders(ControlPanel * apanel)  : panel_page(apanel,PAGE_BORD
     connect(cropTypes, &QComboBox::currentIndexChanged, cropTypeStack,  &QStackedLayout::setCurrentIndex);
 
     // border box
+    QHBoxLayout * editRow = new QHBoxLayout;
+    editRow->addWidget(btnEdit);
+    editRow->addStretch();
+
+    QVBoxLayout * cropBoxLayout = new QVBoxLayout;
+    cropBoxLayout->addLayout(editRow);
+    cropBoxLayout->addLayout(cropTypeStack);
+
     cropTypeBox = new QGroupBox("Border Shape Settings");
     cropTypeBox->setMinimumWidth(400);
-    cropTypeBox->setLayout(cropTypeStack);
+    cropTypeBox->setLayout(cropBoxLayout);
 
     // border selection
     QLabel * label0 = new QLabel("Border");
@@ -146,7 +152,7 @@ page_borders::page_borders(ControlPanel * apanel)  : panel_page(apanel,PAGE_BORD
     vbox->addWidget(cropTypeBox);
     vbox->addSpacing(9);
     vbox->addLayout(hbox3);
-    vbox->addStretch();
+    vbox->addStretch(1);
     adjustSize();
 
     connect(borderTypes, &QComboBox::currentIndexChanged, this, &page_borders::slot_borderTypeChanged);
@@ -817,7 +823,10 @@ void page_borders::createBorder()
     if (bp)
     {
         bp->setModelXform(Sys::systemViewController->getSystemModelXform(),true,Sys::nextSigid());
-        mosaic->replaceBorder(getCurrentBorder(),bp);
+        BorderPtr oldBorder = getCurrentBorder();
+        if (oldBorder)
+            bp->setUseViewSize(oldBorder->getUseViewSize());    // a locked border stays locked when its type or shape changes
+        mosaic->replaceBorder(oldBorder,bp);
         currentBorder = bp;
 
         emit sig_reconstructView();

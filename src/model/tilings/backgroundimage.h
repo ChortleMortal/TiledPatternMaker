@@ -17,6 +17,7 @@ struct BkgdRecord
     QPointF    legacyCenter;
 
     bool isEmpty() const { return name.isEmpty(); }
+    bool operator==(const BkgdRecord & other) const { return name == other.name && xf == other.xf && perspective == other.perspective; }
     void clear()         { *this = BkgdRecord(); }
 };
 
@@ -52,11 +53,13 @@ public:
     bool    saveAdjusted(QString newName);
     void    setUseAdjusted(bool use)                { bUseAdjusted = use;};
     bool    useAdjusted()                           { return bUseAdjusted; }
+    bool    hasAdjusted()                           { return !adjustedImage.isNull(); }
 
     void    createCroppedImage();
     bool    saveCropped(QString newName);
     void    setUseCropped(bool use)                 { bUseCropped = use;}
     bool    useCropped()                            { return bUseCropped; }
+    bool    hasCropped()                            { return !croppedImage.isNull(); }
     QPointF getCroppedOffset()                      { return croppedOffset; }
 
     void    correctPerspective(QPointF topLeft, QPointF topRight, QPointF botRight, QPointF botLeft);
@@ -97,6 +100,7 @@ private:
     QPointF    pixmapTL;
     QPointF    pixmapOffset;    // model-space center of the pixmap relative to the layer origin
     QPointF    croppedOffset;   // model-space center of the cropped image within the full image
+    QPointF    lastDragPt;      // last press/drag screen point - used on release
 
     bool    loaded;
 };

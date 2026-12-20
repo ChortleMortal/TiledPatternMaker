@@ -18,6 +18,7 @@ private:
     void    extendRaysToBoundaryPerp(RaySet & rays);
     void    extendRaysToTilePerp(RaySet & rays, TilePtr tile);
     bool    tipMoves(RaySet & rays, int i);
+    bool    ownsBoundaryTips();
 
     void    extendRays(uint method, RaySet & rays);
     void    stellate(RadialMotif * motif, uint stellation, bool fitTile);

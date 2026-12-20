@@ -1,4 +1,5 @@
 #include <QComboBox>
+#include <QHash>
 #include <QCheckBox>
 #include <QRadioButton>
 #include <QHeaderView>
@@ -228,8 +229,14 @@ FloatableTab * page_tiling_maker::createRepeatTab()
     drawTransRepeat = new AQPushButton("Set Translations (F3)");
     connect(drawTransRepeat, &QPushButton::clicked, this, &page_tiling_maker::slot_setTranslationsMode);
 
+    QCheckBox * chkAnchorVectors = new QCheckBox("Anchor Vectors to Tiles");
+    chkAnchorVectors->setChecked(Sys::tm_anchorVectors);
+    connect(chkAnchorVectors, &QCheckBox::clicked, this, &page_tiling_maker::slot_anchorVectors);
+
     QHBoxLayout * modeRow = new QHBoxLayout();
     modeRow->addWidget(drawTransRepeat);
+    modeRow->addSpacing(11);
+    modeRow->addWidget(chkAnchorVectors);
     modeRow->addStretch();
 
     QVBoxLayout * layout3 = new QVBoxLayout();
@@ -388,8 +395,7 @@ QGroupBox * page_tiling_maker::createModesGroup()
 
     QCheckBox    * chkSnapTo     = new QCheckBox("Snap to Grid");
     QCheckBox    * chkSnapOnly   = new QCheckBox("Don't Rotate on Snap");
-                   chkTileAnchorMode   = new QCheckBox("Tile Anchor Mode");
-    QCheckBox    * chkVectorAnchorMode = new QCheckBox("Vector Anchor Mode");
+    QCheckBox    * chkTileAnchorMode   = new QCheckBox("Tile Anchor Mode");
     QCheckBox    * chkFillOnLoad = new QCheckBox("Fill on load");
     QCheckBox    * chkHideTiles  = new QCheckBox("Hide Tiles");
     QCheckBox    * chkHideVectors = new QCheckBox("Hide translation vectors");
@@ -429,7 +435,6 @@ QGroupBox * page_tiling_maker::createModesGroup()
     checkGrid->addWidget(chkSnapTo,           crow,0);
     checkGrid->addWidget(chkSnapOnly,         crow,1);
     checkGrid->addWidget(chkTileAnchorMode,   crow,2);
-    checkGrid->addWidget(chkVectorAnchorMode, crow,3);
 
     crow++;
     checkGrid->addWidget(chkHideTiles,        crow,0);
@@ -474,17 +479,11 @@ QGroupBox * page_tiling_maker::createModesGroup()
     chkSnapTo->setChecked(config->tm_snapToGrid);
     chkSnapOnly->setChecked(config->tm_snapOnly);
     chkTileAnchorMode->setChecked(config->tm_tileAnchorMode);
-    chkVectorAnchorMode->setChecked(config->tm_vectorAnchorMode);
     chkHideTiles->setChecked(Sys::tm_hideTiles);
 
     connect(chkSnapTo,      &QCheckBox::clicked,   this,   [this](bool checked) { config->tm_snapToGrid =  checked;});
     connect(chkSnapOnly,    &QCheckBox::clicked,   this,   [this](bool checked) { config->tm_snapOnly   =  checked;});
     connect(chkTileAnchorMode,   &QCheckBox::clicked,   this,   [this](bool checked) { config->tm_tileAnchorMode = checked; });
-    connect(chkVectorAnchorMode, &QCheckBox::clicked,   this,   [this](bool checked) { config->tm_vectorAnchorMode = checked;
-                                                                                if (checked)
-                                                                                    tilingMaker->resolveTranslationAnchors();
-                                                                                else
-                                                                                    tilingMaker->clearTranslationAnchors(); });
     connect(chkFillOnLoad,  &QCheckBox::clicked,   this,   &page_tiling_maker::slot_fillOnLoad);
     connect(chkHideTiles,   &QCheckBox::clicked,   this,   [this](bool checked) { Sys::tm_hideTiles = checked; Sys::tilingMakerView->forceRedraw(); });
     connect(chkHideVectors, &QCheckBox::clicked,   this,   &page_tiling_maker::slot_hideVectors);
@@ -616,7 +615,7 @@ QGroupBox * page_tiling_maker::createDistortionGroup()
     hb->addLayout(distortY);
     hb->addStretch();
 
-    QGroupBox * gb = new QGroupBox("Canvas Distortion");
+    QGroupBox * gb = new QGroupBox("Distortion");
     gb->setLayout(hb);
 
     return gb;
@@ -1080,6 +1079,11 @@ void  page_tiling_maker::onRefresh()
         currentTiling = tilingMaker->getSelectedTiling();
         refresh(TMR_ALL);
     }
+    else if (tileTableHash() != shownTableHash)
+    {
+        qDebug() << "page_tiling_maker: tile table model changed";
+        __refreshTilingTable();
+    }
     refreshMenuStatus();
 
     chkShowCLines->setChecked(viewControl->isEnabled(Layer::Type::ConstructionLines));
@@ -1142,7 +1146,6 @@ void page_tiling_maker::refresh(eTileMenuRefresh scope)
 
     case TMR_PLACED_TILE:
         __refreshTilingTable();
-        chkTileAnchorMode->setChecked(config->tm_tileAnchorMode);
         break;
     }
 }
@@ -1293,8 +1296,34 @@ void page_tiling_maker::__refreshTilingTable()
 
     tileInfoTable->adjustTableSize(750);
 
+    shownTableHash = tileTableHash();
+
     blockSignals(false);
     blockPage(false);
+}
+
+// hash of the model values the tile table shows
+size_t page_tiling_maker::tileTableHash()
+{
+    TilingPtr tiling = tilingMaker->getSelectedTiling();
+    if (!tiling)
+        return 0;
+
+    PlacedTileSet tileSet;
+    if (config->tm_excludesInTable)
+        tileSet  = tiling->unit().getWithExcluded();
+    else
+        tileSet  = tiling->unit().getIncluded();
+
+    size_t hash = qHash(tileSet.count());
+    for (const auto & pfp : std::as_const(tileSet))
+    {
+        TilePtr    tile = pfp->getTile();
+        QTransform T    = pfp->getPlacement();
+        hash = qHashMulti(hash, tile.get(), tile->numPoints(), tile->getRotation(), tile->getScale(), tile->isRegular(), tile->isClockwise());
+        hash = qHashMulti(hash, T.m11(), T.m12(), T.m21(), T.m22(), T.dx(), T.dy(), pfp->isIncluded(), pfp->show());
+    }
+    return hash;
 }
 
 void page_tiling_maker::refreshMenuStatus()
@@ -1806,8 +1835,6 @@ void page_tiling_maker::slot_sidesChanged(int col)
         motifMaker->sm_takeUp(motifEvent);
     }
 
-    //refresh(TMR_PLACED_TILE);
-
     emit sig_reconstructView();
 }
 
@@ -1836,10 +1863,7 @@ void page_tiling_maker::slot_tileRotChanged(int col)
         motifMaker->sm_takeUp(motifEvent);
     }
 
-    if (config->tm_tileAnchorMode)
-        tilingMaker->propagateAnchors(tilingMaker->selectedTile());
-
-    //refresh(TMR_PLACED_TILE);
+    tilingMaker->propagateAnchors(tilingMaker->selectedTile());
 
     emit sig_reconstructView();
 }
@@ -1869,10 +1893,7 @@ void page_tiling_maker::slot_tileScaleChanged(int col)
         motifMaker->sm_takeUp(motifEvent);
     }
 
-    if (config->tm_tileAnchorMode)
-        tilingMaker->propagateAnchors(tilingMaker->selectedTile());
-
-    //refresh(TMR_PLACED_TILE);
+    tilingMaker->propagateAnchors(tilingMaker->selectedTile());
 
     emit sig_reconstructView();
 }
@@ -1897,16 +1918,6 @@ void page_tiling_maker::slot_placedTranslateChanged(int col)
 
     tilingMaker->placedTileSetTranslate(tx,ty);
 
-    if (tilingMaker->getPropagate() && placedTile->isIncluded())
-    {        
-        MotifEvent motifEvent;
-        motifEvent.event = MotifMaker::Event::TilingChanged;
-        motifEvent.tiling = tilingMaker->getSelectedTiling();
-        motifMaker->sm_takeUp(motifEvent);
-    }
-
-    //refresh(TMR_PLACED_TILE);
-
     emit sig_reconstructView();
 }
 
@@ -1929,16 +1940,6 @@ void page_tiling_maker::slot_placedScaleChanged(int col)
 
     tilingMaker->placedTileSetScale(scale);
 
-    if (tilingMaker->getPropagate() && placedTile->isIncluded())
-    {
-        MotifEvent motifEvent;
-        motifEvent.event = MotifMaker::Event::TilingChanged;
-        motifEvent.tiling = tilingMaker->getSelectedTiling();
-        motifMaker->sm_takeUp(motifEvent);
-    }
-
-    //refresh(TMR_PLACED_TILE);
-
     emit sig_updateView();
 }
 
@@ -1957,16 +1958,6 @@ void page_tiling_maker::slot_placedRotateChanged(int col)
 
     tilingMaker->placedTileSetRotate(cell_rotation);
 
-    if (tilingMaker->getPropagate() && placedTile->isIncluded())
-    {
-        MotifEvent motifEvent;
-        motifEvent.event = MotifMaker::Event::TilingChanged;
-        motifEvent.tiling = tilingMaker->getSelectedTiling();
-        motifMaker->sm_takeUp(motifEvent);
-    }
-
-    //refresh(TMR_PLACED_TILE);
-
     emit sig_updateView();
 }
 
@@ -1982,8 +1973,6 @@ void page_tiling_maker::slot_showTileChanged(int col)
     tilingMaker->selectTile(tile);
 
     tile->setShow(checked);
-
-    //refresh(TMR_PLACED_TILE);
 
     Sys::tilingMakerView->forceRedraw();
 }
@@ -2081,6 +2070,15 @@ void page_tiling_maker::slot_loadConstructionLines()
 void page_tiling_maker::slot_hideVectors(bool checked)
 {
     Sys::tilingMakerView->hideVectors(checked);
+}
+
+void page_tiling_maker::slot_anchorVectors(bool checked)
+{
+    Sys::tm_anchorVectors = checked;
+    if (checked)
+        tilingMaker->resolveTranslationAnchors();
+    else
+        tilingMaker->clearTranslationAnchors();
 }
 
 void page_tiling_maker::slot_t1t2Changed(double val)
@@ -2589,6 +2587,7 @@ void page_tiling_maker::slot_trim(qreal valX, qreal valY)
         QTransform t2 = QTransform::fromTranslate(valX,valY);
         pfp->setPlacement(t1*t2);
     }
+    tilingMaker->transformTranslationVectors(QTransform::fromTranslate(valX,valY));
 
     Sys::tilingMakerView->forceRedraw();
     refresh(TMR_PLACED_TILE);

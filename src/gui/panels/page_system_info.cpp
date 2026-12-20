@@ -57,6 +57,7 @@ page_system_info::page_system_info(ControlPanel * cpanel)
     qRegisterMetaType<NodeInfo>("NodeInfo");
 
     setMinimumWidth(PANEL_RHS_WIDTH);
+    floatAtPanelSize = true;
 
     firstTime        = true;
     m_restoringState = false;
@@ -83,7 +84,6 @@ page_system_info::page_system_info(ControlPanel * cpanel)
     tree = new QTreeWidget();
     tree->setColumnCount(3);
     tree->setHeaderHidden(true);
-    tree->setMinimumHeight(690);
     tree->setRootIsDecorated(true);
     tree->setItemsExpandable(true);
     tree->setSelectionMode(QAbstractItemView::NoSelection);

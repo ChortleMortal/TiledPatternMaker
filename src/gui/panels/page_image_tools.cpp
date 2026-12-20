@@ -1497,7 +1497,7 @@ void page_image_tools::slot_selectImage1()
         dir = info.absolutePath();
     }
 
-    QString fileName = QFileDialog::getOpenFileName(this,"Select image file",dir, "Image Files (*.png *.jpg *.bmp *.heic)");
+    QString fileName = QFileDialog::getOpenFileName(this,"Select image file",dir, "Image Files (*.png *.jpg *.jpeg *.bmp *.PNG *.JPG *.JPEG *.BMP)");
     if (fileName.isEmpty())
     {
         QMessageBox box(this);
@@ -1523,7 +1523,7 @@ void page_image_tools::slot_selectImage2()
         dir = info.absolutePath();
     }
 
-    QString fileName = QFileDialog::getOpenFileName(this,"Select image file",dir, "Image Files (*.png *.jpg *.bmp *.heic)");
+    QString fileName = QFileDialog::getOpenFileName(this,"Select image file",dir, "Image Files (*.png *.jpg *.jpeg *.bmp *.PNG *.JPG *.JPEG *.BMP)");
     if (fileName.isEmpty())
     {
         QMessageBox box(this);
@@ -1856,19 +1856,19 @@ void page_image_tools::processActionList(QList<sAction> &actions)
     else
     {
         Q_ASSERT(Sys::imgGeneratorInUse);
-        Sys::systemViewController->splash_display("Generating images...");   // keeps the splash up for the whole run
+        Sys::systemViewController->splash_display("Generating images...",true);   // keeps the splash up for the whole run
         for (const auto & action : std::as_const(actions))
         {
             QString astring = "Processing : " + action.name.get();
-            Sys::systemViewController->splash_display(astring);
+            Sys::systemViewController->splash_display(astring,true);
             Sys::controlPanel->overridePagelStatus(astring);
 
             takeAction(action);
-            Sys::systemViewController->splash_remove();
+            Sys::systemViewController->splash_remove(true);
             Sys::controlPanel->restorePageStatus();
 
         }
-        Sys::systemViewController->splash_remove();
+        Sys::systemViewController->splash_remove(true);
 
         Sys::imgGeneratorInUse = false;
         log->logDebug(logDebug);
@@ -1901,9 +1901,9 @@ void page_image_tools::slot_engineComplete()
     Sys::localCycle        = false;
 
     QString str = QString("Concurrent processes took %1 seconds").arg(etimer->getElapsed().trimmed());
-    QString str2 =        "Cycle complete";
+    QString str2 = watcher.isCanceled() ? "Cycle cancelled" : "Cycle complete";
 
-    Sys::systemViewController->splash_remove();
+    Sys::systemViewController->splash_remove(true);
 
     switch(generatorType)
     {
@@ -1947,7 +1947,7 @@ void page_image_tools::slot_engineProgress(int val)
 {
     float perc = (qreal(val) / qreal(totalEngineImages)) * 100.0;
     QString txt = QString("%1% files processed (%2 out of %3)").arg(floor(perc)).arg(val).arg(totalEngineImages);
-    Sys::systemViewController->splash_replace(txt);
+    Sys::systemViewController->splash_replace(txt,true);
     Sys::controlPanel->overridePagelStatus(txt);
 }
 
@@ -2196,18 +2196,17 @@ void page_image_tools::setupActions()
         // this is a cancel
         watcher.cancel();
         qInfo() << "Generate Mosaic bitmaps  Cancelled: waiting to finish";
-        Sys::systemViewController->splash_remove();
-        Sys::systemViewController->splash_display("CANCELLED - waiting to finish");
+        Sys::systemViewController->splash_remove(true);
+        Sys::systemViewController->splash_display("CANCELLED - waiting to finish",true);
 
         watcher.waitForFinished();
 
         Sys::localCycle        = false;
         Sys::imgGeneratorInUse = false;
         qInfo() << "Generate Mosaic bitmaps : Finished";
-        Sys::systemViewController->splash_remove();
-        Sys::systemViewController->splash_display("CANCELLED - Finished");
+        Sys::systemViewController->splash_remove(true);
 
-        return;
+        return;     // slot_engineComplete reports the cancelled run
     }
 
     panel->delegateView(Layer::Type::DebugLayer,false);

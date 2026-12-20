@@ -55,6 +55,20 @@ Border::Border(Mosaic *parent, const Crop & crop) : Style(Layer::Model::Primary,
     connect(Sys::systemViewController->getView(), &SystemView::sig_viewMoved,       this, &Border::viewMoved);
 }
 
+// copies all but the name and the subclass fields
+void Border::copyFrom(Border & other)
+{
+    Crop::operator=(other);
+    borderWidth  = other.borderWidth;
+    color        = other.color;
+    color2       = other.color2;
+    _useViewSize = other._useViewSize;
+    setZLevel(other.getZLevel());
+    setVisible(other.isVisible());
+    setModelXform(other.getModelXform(),false,Sys::nextSigid());
+    resetStyleRepresentation();
+}
+
 void Border::setModelXform(const Xform & xf, bool update, uint sigid)
 {
     Layer::setModelXform(xf,update,sigid);
@@ -189,7 +203,7 @@ void Border::slot_mousePressed(QPointF spt, Qt::MouseButton btn)
         return;
     if (Sys::cropMakerView->getShowCrop(CM_MOSAIC))
         return;
-    if (!isEditable())
+    if (!Sys::bm_editBorder || !isEditable())
         return;
 
     setMousePos(spt);

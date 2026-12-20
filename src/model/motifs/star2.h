@@ -29,6 +29,7 @@ public:
     virtual int     maxVersions()   override { return 1; }
 protected:
     QLineF  getRay(int side, qreal theta, bool sign);
+    bool    tileEdgeHit(QLineF line, QPointF & hit);
 
 private:
     qreal       theta;

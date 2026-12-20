@@ -81,7 +81,6 @@ qtAppLog::qtAppLog()
     ted = std::make_shared<QTextEdit>();
     ted->setFont(fixedFont);
 
-    ted->setMinimumHeight(690);
     ted->setLineWrapMode(QTextEdit::NoWrap);
     ted->setReadOnly(true);
     ted->setStyleSheet("selection-color: rgb(170, 255, 0);  selection-background-color: rgb(255, 0, 0);");

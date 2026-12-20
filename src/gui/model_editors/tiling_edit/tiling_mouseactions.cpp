@@ -98,8 +98,7 @@ void MovePolygon::updateDragging(QPointF spt)
         QTransform t = a * b;
         pf->setPlacement(t);
 
-        if (Sys::config->tm_tileAnchorMode)
-            tilingMaker->propagateAnchors(pf);
+        tilingMaker->propagateAnchors(pf);
 
         TilingMouseAction::updateDragging(spt);
 
@@ -162,12 +161,7 @@ void DrawTranslation::updateDragging(QPointF spt )
     }
     if (state == ADTT_DRAGGING)
     {
-        // if the origin is a real point on a placed tile, it renders distorted like any other
-        // tile, so track the cursor on that same (distorted) transform. If the origin came from
-        // a construction-line snap instead, it's already canvas-space, so track undistorted -
-        // matching whichever space the origin itself is drawn in.
-        vector.setP2(selection ? Sys::tilingMakerView->screenToModel(spt)
-                                : Sys::tilingMakerView->undistortedScreenToModel(spt));
+        vector.setP2(Sys::tilingMakerView->screenToModel(spt));
     }
     TilingMouseAction::updateDragging(spt);
 }
@@ -176,16 +170,10 @@ void DrawTranslation::draw(GeoGraphics * g2d )
 {
     if (state == ADTT_DRAGGING)
     {
-        if (!selection)
-            g2d->push(Sys::tilingMakerView->getUndistortedLayerTransform());
-
         qreal arrow_length = Transform::distFromInvertedZero(g2d->getTransform(),12.0);
         qreal arrow_width  = Transform::distFromInvertedZero(g2d->getTransform(),6.0);
         g2d->drawLine(vector.p1(), vector.p2(),apen);
         g2d->drawArrow(vector.p1(),vector.p2(), arrow_length, arrow_width, drag_color);
-
-        if (!selection)
-            g2d->pop();
     }
 }
 
@@ -205,6 +193,7 @@ void DrawTranslation::endDragging(QPointF spt)
         {
             sel = PlacedTileSelectorPtr();     // not a tile point - try a construction-line snap instead
             ok  = Sys::tilingMakerView->findConstructionSnapCandidate(spt, endPt);
+            endPt = Sys::tilingMakerView->undistortedToModel(endPt);
         }
         if (ok)
         {
@@ -247,6 +236,7 @@ void JoinEdge::updateDragging(QPointF spt)
             {
                 QTransform T = ptp->getPlacement() * QTransform::fromTranslate(diff.x(), diff.y());
                 ptp->setPlacement(T);
+                tilingMaker->propagateAnchors(ptp);
                 emit tilingMaker->sig_menuRefresh(TMR_PLACED_TILE);
             }
         }
@@ -294,6 +284,7 @@ bool JoinEdge::snapTo(QPointF spt)
     QTransform T        = matchTwoSegments(pline.p1(), pline.p2(), qline.p2(), qline.p1());
     QTransform carry    = fromT * T;
     from->setPlacement(carry);
+    tilingMaker->propagateAnchors(from);
 
     emit tilingMaker->sig_menuRefresh(TMR_PLACED_TILE);
     return true;
@@ -327,6 +318,7 @@ void JoinEdge::moveSelectionTo(QPointF toP)
 
     QTransform t = from->getPlacement() * QTransform::fromTranslate(diff.x(),diff.y());
     from->setPlacement(t);
+    tilingMaker->propagateAnchors(from);
 
     emit tilingMaker->sig_menuRefresh(TMR_PLACED_TILE);
 }
@@ -390,6 +382,7 @@ bool JoinMidPoint::snapTo(QPointF spt)
     // this does not resize the fromsel
     tilingMaker->snapEdgeToEdge(selection->getPlacedTile(), selection->getModelEdge(),
                                     tosel->getPlacedTile(),     tosel->getModelEdge());
+    tilingMaker->propagateAnchors(selection->getPlacedTile());
 
     emit tilingMaker->sig_menuRefresh(TMR_PLACED_TILE);
 
@@ -424,7 +417,7 @@ bool JoinPoint::snapTo(QPointF spt)
         toP = tosel->getPlacedPoint(true);
         qDebug().noquote() << "JoinPoint::SNAP - type =" << tosel->getTypeString();
     }
-    else if (Sys::tilingMakerView->findConstructionSnapCandidate(spt, toP, selection))
+    else if (Sys::tilingMakerView->findConstructionSnapCandidate(spt, toP, selection, -1, false))   // no tile-edge snap: its band covers edge midpoints
     {
         qDebug().noquote() << "JoinPoint::SNAP - construction line feature";
     }

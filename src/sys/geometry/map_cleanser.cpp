@@ -195,7 +195,7 @@ void MapCleanser::joinColinearEdges()
     // join - a map with many colinear chains to collapse could otherwise
     // cost O(k*E) for k joins.
     NeighbourMap nmap(map);
-    while (joinOneColinearEdge(nmap))
+    while (joinOneColinearEdge(nmap) || cutOneOverlap(nmap))
         ;
 }
 
@@ -205,7 +205,7 @@ bool MapCleanser::joinOneColinearEdge(NeighbourMap & nmap)
     {
         NeighboursPtr n = nmap.getNeighbours(vp);
         int count = n->numNeighbours();
-        if (count == 2)
+        if (count == 2 && n->getNeighbour(0)->isLine() && n->getNeighbour(1)->isLine())
         {
             QLineF a = n->getNeighbour(0)->getLine();
             QLineF b = n->getNeighbour(1)->getLine();
@@ -222,34 +222,91 @@ bool MapCleanser::joinOneColinearEdge(NeighbourMap & nmap)
     return false;
 }
 
+// two lines leaving a vertex in the same direction: the longer is cut back to start at the shorter's end
+bool MapCleanser::cutOneOverlap(NeighbourMap & nmap)
+{
+    for (const auto & vp : std::as_const(map->vertices))
+    {
+        NeighboursPtr n = nmap.getNeighbours(vp);
+        int count = n->numNeighbours();
+        for (int i = 0; i < count; i++)
+        {
+            for (int j = i + 1; j < count; j++)
+            {
+                EdgePtr a = n->getNeighbour(i);
+                EdgePtr b = n->getNeighbour(j);
+                if (!a || !b || a->isCurve() || b->isCurve())
+                    continue;
+
+                QLineF la(vp->pt, a->getOtherV(vp)->pt);
+                QLineF lb(vp->pt, b->getOtherV(vp)->pt);
+                if (la.length() > lb.length())
+                {
+                    std::swap(a,b);
+                    std::swap(la,lb);
+                }
+                if (Loose::equalsPt(la.p2(),lb.p2()) || !Loose::zero(Geo::angle(la,lb),Loose::NEAR_TOL))
+                    continue;
+
+                cutOverlap(b, vp, a->getOtherV(vp), nmap);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// replace longer (common to far) by cut to far
+void MapCleanser::cutOverlap(const EdgePtr & longer, const VertexPtr & common, const VertexPtr & cut, NeighbourMap & nmap)
+{
+    VertexPtr far = longer->getOtherV(common);
+
+    map->removeEdge(longer);
+    nmap.getNeighbours(common)->removeIf([&](const WeakEdgePtr & w) { return w.lock() == longer; });
+    nmap.getNeighbours(far)->removeIf([&](const WeakEdgePtr & w) { return w.lock() == longer; });
+
+    // inserted simply - it lies on longer's path, so splitting would only invalidate nmap
+    if (!map->edgeExists(cut,far))
+    {
+        EdgePtr edge = std::make_shared<Edge>(cut,far);
+        map->private_insertEdge(edge);
+        nmap.getNeighbours(cut)->insertNeighbour(edge);
+        nmap.getNeighbours(far)->insertNeighbour(edge);
+    }
+}
+
 // combine two edges which are in a straight line with common vertex
 void MapCleanser::combineLinearEdges(const EdgePtr & a, const EdgePtr & b, const VertexPtr & common, NeighbourMap & nmap)
 {
     VertexPtr newV1 = a->getOtherV(common);
     VertexPtr newV2 = b->getOtherV(common);
 
-    EdgePtr newEdge = map->insertEdge(newV1,newV2);
-
     map->removeEdge(a);
     map->removeEdge(b);
     map->removeVertexSimple(common);
+
+    // inserted simply - it lies on the path of a and b, so splitting would only invalidate nmap
+    EdgePtr newEdge;
+    if (newV1 != newV2 && !map->edgeExists(newV1,newV2))
+    {
+        newEdge = std::make_shared<Edge>(newV1,newV2);
+        map->private_insertEdge(newEdge);
+    }
 
     // Patch nmap's entries for the two surviving endpoints in place instead
     // of leaving them (and everything else in nmap) stale for the next
     // caller to rebuild. common's own entry doesn't need patching - it's
     // gone from map->vertices and joinOneColinearEdge only ever looks up
     // vertices still in that list.
-    if (newEdge)
+    auto patch = [&](const VertexPtr & v, const EdgePtr & oldEdge)
     {
-        auto patch = [&](const VertexPtr & v, const EdgePtr & oldEdge)
-        {
-            NeighboursPtr n = nmap.getNeighbours(v);
-            n->removeIf([&](const WeakEdgePtr & w) { return w.lock() == oldEdge; });
+        NeighboursPtr n = nmap.getNeighbours(v);
+        n->removeIf([&](const WeakEdgePtr & w) { return w.lock() == oldEdge; });
+        if (newEdge)
             n->insertNeighbour(newEdge);
-        };
-        patch(newV1, a);
-        patch(newV2, b);
-    }
+    };
+    patch(newV1, a);
+    patch(newV2, b);
 }
 
 // coalesce identical vertices to eliminate duplicates.
@@ -275,23 +332,19 @@ bool MapCleanser::coalesceVertices(qreal tolerance)
     {
         return (cx << 32) ^ (cy & 0xffffffffLL);
     };
-    auto cellOf = [cellSize](const QPointF & pt) -> QPair<qint64,qint64>
-    {
-        return { static_cast<qint64>(std::floor(pt.x() / cellSize)),
-                 static_cast<qint64>(std::floor(pt.y() / cellSize)) };
-    };
-
     QHash<qint64, QVector<int>> grid;
     for (int i = 0; i < size; i++)
     {
-        auto [cx,cy] = cellOf(map->vertices[i]->pt);
+        qint64 cx, cy;
+        Map::gridCell(map->vertices[i]->pt, cellSize, cx, cy);
         grid[gridKey(cx,cy)].push_back(i);
     }
 
     for (int i = 0; i < size; i++)
     {
         QPointF pt = map->vertices[i]->pt;
-        auto [cx,cy] = cellOf(pt);
+        qint64 cx, cy;
+        Map::gridCell(pt, cellSize, cx, cy);
 
         // Among all candidates j > i within tolerance in the 3x3 cell
         // neighborhood, keep the highest index - reproduces the nested

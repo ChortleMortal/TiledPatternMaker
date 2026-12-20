@@ -551,12 +551,6 @@ void Prototype::recreateFromTiling()
                     // radial/adaptive family no longer matches the tile's regularity
                     timo->recreateMotifWhenRgularityChanged();
                 }
-                else if (timo->getMotif()->getN() != tile->numEdges())
-                {
-                    // same family still fits, but the side count changed underneath it
-                    // (e.g. 8 sides -> 16, still regular) - keep the motif type, adapt N
-                    timo->recreateMotifFromChangedTile();
-                }
                 break;
             }
         }
@@ -665,17 +659,30 @@ TilePtr  Prototype::getTile(const MotifPtr & motif)
 
 MotifPtr Prototype::getMotif(const TilePtr & tile)
 {
+    TileMotifPtr timo = getTileMotif(tile);
+    if (timo)
+    {
+        return timo->getMotif();
+    }
+
+    qWarning() << "MOTIF NOT FOUND";
+    MotifPtr f;
+    return f;
+}
+
+TileMotifPtr Prototype::getTileMotif(const TilePtr & tile)
+{
     for (const TileMotifPtr  & timo: std::as_const(_tileMotifSet))
     {
         if (timo->getTile() == tile)
         {
-            return timo->getMotif();
+            return timo;
         }
     }
 
-    qWarning() << "MOTIF IS NOT FOUND";
-    MotifPtr f;
-    return f;
+    TileMotifPtr none;
+    qWarning() << "TILE MOTIF NOT FOUND";
+    return none;
 }
 
 QList<TilePtr> Prototype::getTiles()

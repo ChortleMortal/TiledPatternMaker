@@ -313,6 +313,7 @@ void TilingMaker::sm_resetAllAndAdd(TilingPtr tiling)
 {
    unload();
    tilings.push_front(tiling);
+   tiling->getSaveStatus()->init();    // newly loaded - does not need saving
    selectTiling(tiling);
 }
 
@@ -320,6 +321,7 @@ void TilingMaker::sm_replaceCurrent(TilingPtr tiling)
 {
     int i = tilings.indexOf(selectedTiling);
     tilings.replace(i,tiling);
+    tiling->getSaveStatus()->init();    // newly loaded - does not need saving
     selectTiling(tiling);
 }
 
@@ -328,12 +330,14 @@ void TilingMaker::sm_replace(TilingPtr tiling, TilingPtr old)
     qDebug() << "TilingMaker::sm_replace" << old->getVName().get() << "with" << tiling->getVName().get();
     int i = tilings.indexOf(old);
     tilings.replace(i,tiling);
+    tiling->getSaveStatus()->init();    // newly loaded - does not need saving
     selectTiling(tiling);
 }
 
 void TilingMaker::sm_add(TilingPtr tiling)
 {
     tilings.push_front(tiling);
+    tiling->getSaveStatus()->init();    // newly loaded - does not need saving
     selectTiling(tiling);
 }
 
@@ -345,6 +349,10 @@ void TilingMaker::sm_takeDown(QVector<TilingPtr> & proto_tilings, Event event)
     {
     case Event::LoadFromMosaic:
         tilings = proto_tilings;
+        for (auto & tiling : tilings)
+        {
+            tiling->getSaveStatus()->init();    // newly loaded - does not need saving
+        }
         if (tilings.count())
         {
             auto tiling = tilings.first();
@@ -376,10 +384,13 @@ void TilingMaker::sm_takeUp(const TilingEvent & tilingEvent)
     auto event  = tilingEvent.event;
     auto tiling = tilingEvent.tiling;
 
+    // an additional tiling going into an existing mosaic keeps the mosaic's view
+    bool addToMosaic = (event == Event::LoadMulti && Sys::mosaicMaker->getMosaic()->hasContent());
+
     // the tiling's background image becomes the one image; a tiling without one clears it,
-    // unless it is only being added alongside/replacing others
+    // unless it is only being added alongside/replacing others; a tiling added to a mosaic leaves it alone
     const BkgdRecord & rec = tiling->getBkgdRecord();
-    if (!rec.isEmpty())
+    if (!rec.isEmpty() && !addToMosaic)
         Sys::backgroundImage->load(rec);
     else if (event != Event::LoadMulti && event != Event::LoadReplace)
         Sys::backgroundImage->unload();
@@ -511,7 +522,7 @@ void TilingMaker::sm_takeUp(const TilingEvent & tilingEvent)
         Sys::tilingMakerView->setFill(true);
     }
 
-    if (event == Event::LoadReplace && Sys::mosaicMaker->getMosaic()->getTilings().contains(tiling))
+    if (addToMosaic || (event == Event::LoadReplace && Sys::mosaicMaker->getMosaic()->getTilings().contains(tiling)))
     {
         Sys::setActiveCanvas(ACTIVE_MOSAIC);
     }
@@ -524,7 +535,7 @@ void TilingMaker::sm_takeUp(const TilingEvent & tilingEvent)
 
     emit Sys::systemViewController->sig_resetLayers();
 
-    if (event != Event::LoadReplace)
+    if (event != Event::LoadReplace && !addToMosaic)
     {
         Sys::systemViewController->setSelectedPrimaryLayer(tiling);
     }
@@ -555,8 +566,6 @@ void TilingMaker::selectTiling(TilingPtr tiling)
     }
 
     tiling->setTilingViewChanged();
-
-    tiling->getSaveStatus()->init();    // this is a newly loaded tiling and does not need saving
 }
 
 TilingMaker::State TilingMaker::sm_getState()
@@ -1233,15 +1242,6 @@ void TilingMaker::moveTileTo(QPointF pt)
         selectTile(Sys::tilingMakerView->viewPlacedTileSelector()->getPlacedTile());
         placedTileSetTranslate(pt.x(), pt.y());
 
-        if (getPropagate())
-        {
-            MotifEvent motifEvent;
-            motifEvent.event  =  MotifMaker::Event::PlaceTileTransformChanged;
-            motifEvent.tiling = selectedTiling;
-            motifEvent.ptile  = selectedTile();
-            motifMaker->sm_takeUp(motifEvent);
-        }
-
         emit sig_menuRefresh(TMR_PLACED_TILE);
         forceRedraw();
     }
@@ -1270,6 +1270,7 @@ void TilingMaker::tilingDeltaX(qreal delta)
         t *= QTransform::fromTranslate(qdelta,0.0);
         pfp->setPlacement(t);
     }
+    transformTranslationVectors(QTransform::fromTranslate(qdelta,0.0));
 
     if (getPropagate())
     {
@@ -1293,6 +1294,7 @@ void TilingMaker::tilingDeltaY(qreal delta)
         t *= QTransform::fromTranslate(0.0,qdelta);
         pfp->setPlacement(t);
     }
+    transformTranslationVectors(QTransform::fromTranslate(0.0,qdelta));
 
     if (getPropagate())
     {
@@ -1328,6 +1330,7 @@ void TilingMaker::tilingDeltaScale(int delta)
         t *= QTransform::fromScale(scale,scale);
         pfp->setPlacement(t);
     }
+    transformTranslationVectors(QTransform::fromScale(scale,scale));
 
     if (getPropagate())
     {
@@ -1352,6 +1355,7 @@ void TilingMaker::tilingDeltaRotate(int delta)
         t *= QTransform().rotateRadians(qdelta);
         pfp->setPlacement(t);
     }
+    transformTranslationVectors(QTransform().rotateRadians(qdelta));
 
     if (getPropagate())
     {
@@ -1384,6 +1388,8 @@ void TilingMaker::placedTileDeltaX(qreal delta)
         motifMaker->sm_takeUp(motifEvent);
     }
 
+    propagateAnchors(selectedTile());
+
     forceRedraw();
     emit sig_menuRefresh(TMR_PLACED_TILE);
 }
@@ -1406,6 +1412,8 @@ void TilingMaker::placedTileDeltaY(qreal delta)
         motifEvent.ptile  = selectedTile();
         motifMaker->sm_takeUp(motifEvent);
     }
+
+    propagateAnchors(selectedTile());
 
     forceRedraw();
     emit sig_menuRefresh(TMR_PLACED_TILE);
@@ -1433,8 +1441,7 @@ void TilingMaker::placedTileSetTranslate(qreal x, qreal y)
         motifMaker->sm_takeUp(motifEvent);
     }
 
-    if (Sys::config->tm_tileAnchorMode)
-        propagateAnchors(selectedTile());
+    propagateAnchors(selectedTile());
 
     emit sig_menuRefresh(TMR_PLACED_TILE);
 }
@@ -1486,8 +1493,7 @@ void TilingMaker::placedTileSetScale(qreal scale)
         motifMaker->sm_takeUp(motifEvent);
     }
 
-    if (Sys::config->tm_tileAnchorMode)
-        propagateAnchors(selectedTile());
+    propagateAnchors(selectedTile());
 
     forceRedraw();
     emit sig_menuRefresh(TMR_PLACED_TILE);
@@ -1532,8 +1538,7 @@ void TilingMaker::placedTileSetRotate(qreal rotate)
         motifMaker->sm_takeUp(motifEvent);
     }
 
-    if (Sys::config->tm_tileAnchorMode)
-        propagateAnchors(selectedTile());
+    propagateAnchors(selectedTile());
 
     forceRedraw();
     emit sig_menuRefresh(TMR_PLACED_TILE);
@@ -1566,8 +1571,7 @@ void TilingMaker::uniqueTileDeltaScale(qreal scale)
         motifMaker->sm_takeUp(motifEvent);
     }
 
-    if (Sys::config->tm_tileAnchorMode)
-        propagateAnchors(selectedTile());
+    propagateAnchors(selectedTile());
 
     forceRedraw();
     emit sig_menuRefresh(TMR_PLACED_TILE);
@@ -1599,8 +1603,7 @@ void TilingMaker::uniqueTileDeltaRotate(qreal rotate)
         motifMaker->sm_takeUp(motifEvent);
     }
 
-    if (Sys::config->tm_tileAnchorMode)
-        propagateAnchors(selectedTile());
+    propagateAnchors(selectedTile());
 
     forceRedraw();
     emit sig_menuRefresh(TMR_PLACED_TILE);
@@ -1651,7 +1654,6 @@ void TilingMaker::slot_createAnchor()
         return;
 
     anchors.push_back({tileA, indexA, tileB, indexB});
-    Sys::config->tm_tileAnchorMode = true;     // an anchor is useless until propagation is on
     forceRedraw();
     emit sig_menuRefresh(TMR_PLACED_TILE);
 }
@@ -1720,13 +1722,14 @@ void TilingMaker::snapEdgeToEdge(PlacedTilePtr moveTile, EdgePtr moveEdgeModel, 
 // Walks the anchor graph outward from root (which stays fixed), re-snapping every
 // reachable tile back into contact. BFS with a visited list means chains resolve
 // outward in order and cycles/conflicting anchors simply stop once a tile is
-// revisited (last write wins).
+// revisited (last write wins). Anchored translation vectors then follow the moved tiles.
 void TilingMaker::propagateAnchors(PlacedTilePtr root)
 {
-    updateAnchoredTranslationVectors();
-
     if (!root || anchors.isEmpty())
+    {
+        updateAnchoredTranslationVectors();
         return;
+    }
 
     QVector<PlacedTilePtr> visited;
     visited.push_back(root);
@@ -1765,6 +1768,8 @@ void TilingMaker::propagateAnchors(PlacedTilePtr root)
         }
     }
 
+    updateAnchoredTranslationVectors();
+
     forceRedraw();
     emit sig_menuRefresh(TMR_PLACED_TILE);
 }
@@ -1800,9 +1805,7 @@ void TilingMaker::resolveTranslationAnchors()
 
     auto resolve = [](QPointF modelPt) -> TransAnchor
     {
-        // modelPt is a stored T0/T1/T2-derived point, drawn via the undistorted transform -
-        // find whatever tile currently renders at that same screen position.
-        QPointF spt = Sys::tilingMakerView->undistortedModelToScreen(modelPt);
+        QPointF spt = Sys::tilingMakerView->modelToScreen(modelPt);
         PlacedTileSelectorPtr sel = Sys::tilingMakerView->findSelection(spt);
         TransAnchor a;
         if (sel && sel->getPlacedTile())
@@ -1820,15 +1823,29 @@ void TilingMaker::resolveTranslationAnchors()
     forceRedraw();
 }
 
-// Called when Anchor Mode is turned off - unlike tile anchors (persistent links created and
+// Called when Anchor Vectors to Tiles is turned off - unlike tile anchors (persistent links created and
 // removed explicitly), translation-vector anchors have no lifecycle of their own; they exist
-// only as a byproduct of Anchor Mode, so switching it off drops them.
+// only as a byproduct of that checkbox, so switching it off drops them.
 void TilingMaker::clearTranslationAnchors()
 {
     originAnchor = TransAnchor();
     t1Anchor     = TransAnchor();
     t2Anchor     = TransAnchor();
     forceRedraw();
+}
+
+// Whole-tiling moves: carries T0/T1/T2 through the same model transform the tiles got.
+void TilingMaker::transformTranslationVectors(const QTransform & t)
+{
+    if (!selectedTiling)
+        return;
+
+    QPointF origin = selectedTiling->hdr().getTranslateOrigin();
+    QPointF t1End  = t.map(origin + selectedTiling->hdr().getTrans1());
+    QPointF t2End  = t.map(origin + selectedTiling->hdr().getTrans2());
+    origin         = t.map(origin);
+
+    selectedTiling->hdr().setTranslationVectors(t1End - origin, t2End - origin, origin);
 }
 
 // Each anchored translation-vector point tracks its own tile's current placement; each
@@ -1844,17 +1861,9 @@ void TilingMaker::updateAnchoredTranslationVectors()
     QPointF oldT1     = selectedTiling->hdr().getTrans1();
     QPointF oldT2     = selectedTiling->hdr().getTrans2();
 
-    // tile placements are true (undistorted) model points, but T0/T1/T2 render via the
-    // undistorted transform like construction lines - pre-compensate so the vector stays
-    // visually glued to its anchored tile(s) regardless of distortion.
-    auto toCanvas = [](QPointF p)
-    {
-        return Sys::tilingMakerView->undistortedScreenToModel(Sys::tilingMakerView->modelToScreen(p));
-    };
-
-    QPointF newOrigin = originAnchor.tile ? toCanvas(originAnchor.tile->getPlacement().map(originAnchor.localPt)) : oldOrigin;
-    QPointF newT1End  = t1Anchor.tile     ? toCanvas(t1Anchor.tile->getPlacement().map(t1Anchor.localPt))         : (oldOrigin + oldT1);
-    QPointF newT2End  = t2Anchor.tile     ? toCanvas(t2Anchor.tile->getPlacement().map(t2Anchor.localPt))         : (oldOrigin + oldT2);
+    QPointF newOrigin = originAnchor.tile ? originAnchor.tile->getPlacement().map(originAnchor.localPt) : oldOrigin;
+    QPointF newT1End  = t1Anchor.tile     ? t1Anchor.tile->getPlacement().map(t1Anchor.localPt)         : (oldOrigin + oldT1);
+    QPointF newT2End  = t2Anchor.tile     ? t2Anchor.tile->getPlacement().map(t2Anchor.localPt)         : (oldOrigin + oldT2);
 
     selectedTiling->hdr().setTranslationVectors(newT1End - newOrigin, newT2End - newOrigin, newOrigin);
 }
@@ -1871,22 +1880,6 @@ void TilingMaker::updateAnchoredTranslationVectors()
 
 void TilingMaker::addToTranslate(QLineF mLine, QPointF origin, PlacedTileSelectorPtr originSel, PlacedTileSelectorPtr endSel)
 {
-    // T0/T1/T2 are just fixed canvas-space numbers, like construction lines - they don't keep
-    // tracking whatever tile point they were drawn from (that's what Vector Anchor Mode is for).
-    // A point that came from a tile selector is a true (undistorted) tile point, but the tile
-    // renders distorted, so re-express it as wherever it actually appears on screen right now -
-    // the same pre-compensation a construction line snapped to a tile gets in
-    // findConstructionSnapCandidate(). A point with no selector (construction-line snap, or a
-    // free click) is already canvas-space and must be used as-is.
-    auto toCanvas = [](QPointF p)
-    {
-        return Sys::tilingMakerView->undistortedScreenToModel(Sys::tilingMakerView->modelToScreen(p));
-    };
-    if (originSel)
-        origin = toCanvas(origin);
-    QPointF endPt = endSel ? toCanvas(mLine.p2()) : mLine.p2();
-    mLine         = QLineF(origin, endPt);
-
     QPointF tran = mLine.p2() - mLine.p1();
 
     QPointF t1 = selectedTiling->hdr().getTrans1();
@@ -1918,7 +1911,7 @@ void TilingMaker::addToTranslate(QLineF mLine, QPointF origin, PlacedTileSelecto
         canvas->setFillData(fd);
     }
 
-    if (Sys::config->tm_vectorAnchorMode)
+    if (Sys::tm_anchorVectors)
     {
         originAnchor = bindTranslationAnchor(originSel);
         (wasSettingT1 ? t1Anchor : t2Anchor) = bindTranslationAnchor(endSel);

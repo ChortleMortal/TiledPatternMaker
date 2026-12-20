@@ -38,7 +38,7 @@ public:
 
     QList<QWidget *> setupExtenders(MotifPtr motif);
     void      addExtender();
-    void      deleteExtender();
+    void      deleteExtender(int index);
 
     MotifPtr  getMotif() { return wMotif.lock(); }
 

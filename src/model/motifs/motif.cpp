@@ -35,7 +35,7 @@ Motif::Motif()
     _motifVersion = 1;          // default
     _motifDebug   = 0;
     cleanseVal    = 0;
-    sensitivity   = 1e-2;
+    sensitivity   = 0.0;
 }
 
 Motif::Motif(const Motif & other)
@@ -204,7 +204,6 @@ const QString sMotifType[] =
 
         "Star Motif",
         "Star2 Motif",
-        "Jeweled Star Motif",
 
         "Explicit Map Motif",
         "Adaptive Inferred Motif",

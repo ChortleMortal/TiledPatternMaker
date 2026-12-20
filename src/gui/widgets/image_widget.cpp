@@ -61,13 +61,11 @@ void ImageWidget::setContentSize(QSize sz)
 
 void ImageWidget::keyPressEvent(QKeyEvent * k)
 {
+    emit sig_keyPressed(k);
+
     if (k->key() == 'Q')
     {
         close();
-    }
-    else
-    {
-        emit sig_keyPressed(k);
     }
 }
 

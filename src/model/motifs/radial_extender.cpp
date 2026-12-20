@@ -51,7 +51,7 @@ void RadialExtender::extend(RaySet & rays)
         extendRaysToBoundary(rays);
     }
 
-    if (getExtendTipsToBound() || static_cast<RadialMotif*>(motif)->hasTipsToMove())
+    if (getExtendTipsToBound() || (ownsBoundaryTips() && static_cast<RadialMotif*>(motif)->hasTipsToMove()))
     {
         extendRaysToBoundaryPerp(rays);
     }
@@ -139,13 +139,16 @@ void RadialExtender::extendRaysToBoundaryPerp(RaySet & rays)
     const QPolygonF & eboundary = eb.getPoly();
     EdgePoly ep(eboundary);
 
-    bool addTips = getExtendTipsToBound();
+    bool addTips    = getExtendTipsToBound();
+    bool ownsTips   = ownsBoundaryTips();
 
     QVector<RadialRay> & rayvec = rays.get();
     for (int i = 0; i < rayvec.size(); i++)
     {
         RadialRay & ray = rayvec[i];
         bool moveTip    = tipMoves(rays,i);
+        if (moveTip && !ownsTips)
+            continue;   // moved by the owning extender
         if (!moveTip && !addTips)
             continue;
 
@@ -182,6 +185,13 @@ void RadialExtender::extendRaysToBoundaryPerp(RaySet & rays)
 bool RadialExtender::tipMoves(RaySet & rays, int i)
 {
     return (i < rays.unextendedSize) && static_cast<RadialMotif*>(motif)->moveTipToBoundary(i);
+}
+
+// the first extender moves the motif's boundary tips
+bool RadialExtender::ownsBoundaryTips()
+{
+    const auto & extenders = motif->getExtenders();
+    return !extenders.isEmpty() && extenders.first().get() == this;
 }
 
 void RadialExtender::extendRaysToTilePerp(RaySet & rays, TilePtr tile)
@@ -248,12 +258,14 @@ RadialRay RadialExtender::addExtenderRayToBoundary(RadialRay & ray, EdgePoly & b
     for (QLineF & line : boundary.getLines())
     {
         QPointF isect;
-        rayLine.intersects(line,&isect);
-        qreal len = QLineF(ray.pt(0),isect).length();
-        if (!Loose::zero(len) && (len < dist))
+        if (rayLine.intersects(line,&isect) != QLineF::NoIntersection)
         {
-            dist = len;
-            apt  = isect;
+            qreal len = QLineF(ray.pt(0),isect).length();
+            if (!Loose::zero(len) && (len < dist))
+            {
+                dist = len;
+                apt  = isect;
+            }
         }
     }
 
@@ -370,17 +382,18 @@ void RadialExtender::intersectRays(RaySet &rays, int rayIndex, int ptIndex)
         QLineF l1(ray1.pt(ptIndex+1),ray1.pt(ptIndex));
         QLineF l2(ray2.pt(ptIndex+1),ray2.pt(ptIndex));
         QPointF isect;
-        l1.intersects(l2,&isect);
+        if (Intersect::getIntersection(l1,l2,isect))
+        {
+            RadialRay r1;
+            r1.addTail(l1.p2());
+            r1.addTip(isect);
+            rays.add(r1);
 
-        RadialRay r1;
-        r1.addTail(l1.p2());
-        r1.addTip(isect);
-        rays.add(r1);
-
-        RadialRay  r2;
-        r2.addTail(l2.p2());
-        r2.addTip(isect);
-        rays.add(r2);
+            RadialRay  r2;
+            r2.addTail(l2.p2());
+            r2.addTip(isect);
+            rays.add(r2);
+        }
     }
 }
 

@@ -213,7 +213,7 @@ protected:
     FillData                _fillData;
     Distortion              _distortion;
     uint                    _cleanseLevel;
-    qreal                   _cleanseSensitivity;
+    qreal                   _sensitivity;
     BkgdRecord              _mosRecord;
     ColorGroup              _tilingColorGroup;
     Xform                   _firstStyleXform;

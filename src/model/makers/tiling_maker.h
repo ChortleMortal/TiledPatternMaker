@@ -242,6 +242,7 @@ public:
     const QVector<TileAnchor> & getAnchors() const { return anchors; }
     void snapEdgeToEdge(PlacedTilePtr moveTile, EdgePtr moveEdge, PlacedTilePtr fixedTile, EdgePtr fixedEdge);
     void propagateAnchors(PlacedTilePtr root);
+    void transformTranslationVectors(const QTransform & t);
     static EdgePtr edgeAt(PlacedTilePtr tile, int edgeIndex);
 
     // Translation-vector anchors: origin/T1-end/T2-end each independently track a placed tile.

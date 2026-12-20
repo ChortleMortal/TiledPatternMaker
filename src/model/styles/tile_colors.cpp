@@ -179,7 +179,7 @@ void TileColors::draw(GeoGraphics * gg)
             {
                 rect = modelToScreen(rect);
                 qDebug() << "Crop rect screen" << rect;
-                painter->setClipRect(rect);
+                painter->setClipRect(rect,Qt::IntersectClip);
             }
         }
     }

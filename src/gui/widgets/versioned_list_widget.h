@@ -17,10 +17,8 @@ public:
 signals:
     void rightClick(QPoint pos);
     void leftDoubleClick(QPoint pos);
-    void listEnter();
 
 private:
-    void keyReleaseEvent(QKeyEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseDoubleClickEvent(QMouseEvent *) override;
 };

@@ -140,35 +140,28 @@ void  Mosaic::addStyleOnTop(StylePtr style)
     styleSet.push_back(style);
 }
 
-void Mosaic::replaceStyle(StylePtr oldStyle, StylePtr newStyle)
+bool Mosaic::replaceStyle(StylePtr oldStyle, StylePtr newStyle)
 {
-    for (StylePtr & style :  styleSet)
-    {
-        if (style == oldStyle)
-        {
-            style = newStyle;
+    int i = styleSet.indexOf(oldStyle);
+    if (i < 0)
+        return false;
 
-            ProtoPtr pp = newStyle->getPrototype();
-            if (!pp)
-            {
-                pp = getFirstExistingPrototype();
-                style->setPrototype(pp);
-            }
-            if (!pp)
-            {
-                qWarning() << "could not replace style (no prototype)";
-                style = oldStyle;
-                break;
-            }
-            CropPtr cp = pp->getCrop();
-            if (cp)
-            {
-                setCrop(cp);
-            }
-            break;
-        }
+    ProtoPtr pp = newStyle->getPrototype();
+    if (!pp)
+    {
+        pp = getFirstExistingPrototype();
+        if (!pp)
+            return false;
+        newStyle->setPrototype(pp);
     }
-    qWarning() << "could not replace style (no match)";
+
+    styleSet[i] = newStyle;
+
+    CropPtr cp = pp->getCrop();
+    if (cp)
+        setCrop(cp);
+
+    return true;
 }
 
 void Mosaic::setName(VersionedName & vname)

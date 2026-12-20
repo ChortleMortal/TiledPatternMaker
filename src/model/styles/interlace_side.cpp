@@ -44,8 +44,8 @@ void InterlaceSide::createSide1_ilace(const EdgePtr & edge, qreal width)
     if (nn == 1)
     {
         // this is an end (methinks a flat end)
-        outer = mid - perp;
-        inner = mid + perp;
+        outer = mid + perp;
+        inner = mid - perp;
     }
     else if (nn == 2)
     {

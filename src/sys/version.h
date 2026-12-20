@@ -2,7 +2,7 @@
 
 #include <QString>
 
-#define LINUX_MEDIA_FILES_VERSION 6
+#define LINUX_MEDIA_FILES_VERSION 8
 
 class TpmVersion
 {

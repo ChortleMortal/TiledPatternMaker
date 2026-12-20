@@ -31,6 +31,13 @@ BorderTwoColor::BorderTwoColor(Mosaic * parent, QRectF rect, QColor color1, QCol
     segmentLen   = len;
     setRect(rect);
 }
+BorderPtr BorderTwoColor::clone()
+{
+    auto bp = std::make_shared<BorderTwoColor>(parent,QRectF(),color,color2,borderWidth,segmentLen);
+    bp->copyFrom(*this);
+    return bp;
+}
+
 int BorderTwoColor::segmentCount(qreal pathLength, qreal hint) const
 {
     if (pathLength <= 0 || hint <= 0)
@@ -45,7 +52,7 @@ void BorderTwoColor::createStyleRepresentation()
 
     if (getUseViewSize())
     {
-        setBorderSize(viewControl()->viewSize());
+        setBorderSize(viewControl()->getCanvas()->getViewSize());
     }
 
     faces.clear();

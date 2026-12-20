@@ -244,6 +244,12 @@ void AQTableWidget::adjustTableSize(int maxWidth, int maxHeight)
         }
     }
     QSize size(w,h);
+    if (capHeightToPanel && size != this->size() && parentWidget())
+    {
+        qDebug() << "AQTableWidget::adjustTableSize" << "rows" << rowCount() << "rowsH" << getTableHeight(0)
+                 << "cap" << maxHeight << "old" << this->size() << "new" << size
+                 << "parent hint" << parentWidget()->sizeHint().height() << "parent height" << parentWidget()->height();
+    }
     setFixedSize(size);
     //qDebug() << "adjusted size" << size;
     resize(size);
@@ -264,13 +270,21 @@ void AQTableWidget::readjustTableSize()
     adjustTableSize(lastMaxWidth, lastMaxHeight);
 }
 
-// panel height left over after everything else on this table's page
+// panel height left over after everything else on this table's page,
+// and on any page holding that page in a tab
 int AQTableWidget::getPanelSpaceHeight()
 {
-    panel_page * page = nullptr;
-    for (QWidget * w = parentWidget(); w && !page; w = w->parentWidget())
+    panel_page * page  = nullptr;
+    panel_page * outer = nullptr;
+    for (QWidget * w = parentWidget(); w; w = w->parentWidget())
     {
-        page = qobject_cast<panel_page*>(w);
+        panel_page * apage = qobject_cast<panel_page*>(w);
+        if (apage)
+        {
+            if (!page)
+                page = apage;
+            outer = apage;
+        }
     }
 
     if (!page)
@@ -279,6 +293,15 @@ int AQTableWidget::getPanelSpaceHeight()
     }
 
     int othersH = page->sizeHint().height() - height();
+
+    // a stack is as tall as its tallest tab, so it adds nothing of its own
+    for (QWidget * w = page; w != outer; w = w->parentWidget())
+    {
+        QWidget * p = w->parentWidget();
+        if (!qobject_cast<QStackedWidget*>(p))
+            othersH += p->sizeHint().height() - w->sizeHint().height();
+    }
+
     return std::max(PANEL_RHS_HEIGHT - othersH, MIN_PANEL_SPACE_HEIGHT);
 }
 

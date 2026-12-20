@@ -1,7 +1,7 @@
 #include <QString>
 #include "sys/version.h"
 
-static constexpr char raw[] = "4.3";
+static constexpr char raw[] = "4.3.2";
 static const char* BUILD_TIMESTAMP = "@BUILD_TIMESTAMP@";
 
 QString TpmVersion::getVersion()

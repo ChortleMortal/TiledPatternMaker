@@ -282,8 +282,8 @@ void Map::insertVertex(VertexPtr v)
     int newIdx = vertices.size();
     vertices.push_back(v);
 
-    qint64 cx = static_cast<qint64>(std::floor(v->pt.x() / GRID_CELL));
-    qint64 cy = static_cast<qint64>(std::floor(v->pt.y() / GRID_CELL));
+    qint64 cx, cy;
+    gridCell(v->pt, GRID_CELL, cx, cy);
     vertexGrid[_gridKey(cx,cy)].push_back({newIdx, v});
 }
 
@@ -1182,28 +1182,45 @@ QStack<Isect> Map::findIntersections(EdgePtr cutter)
     // some cell in that overlap falls within both bboxes' own cell ranges
     // - and every edge is filed in every cell its bbox spans, so the
     // cutter's range alone is guaranteed to hit it.
-    qint64 cx0, cx1, cy0, cy1;
-    _edgeCellRange(cutter, cx0, cx1, cy0, cy1);
-
-    QSet<Edge*> seen;
     QVector<EdgePtr> candidates;
-    for (qint64 cx = cx0; cx <= cx1; cx++)
+    qint64 cx0, cx1, cy0, cy1;
+    if (_edgeCellRange(cutter, cx0, cx1, cy0, cy1))
     {
-        for (qint64 cy = cy0; cy <= cy1; cy++)
+        QSet<Edge*> seen;
+        for (qint64 cx = cx0; cx <= cx1; cx++)
         {
-            auto it = edgeGrid.constFind(_gridKey(cx,cy));
-            if (it == edgeGrid.constEnd())
-                continue;
-
-            for (const auto & candidate : it.value())
+            for (qint64 cy = cy0; cy <= cy1; cy++)
             {
-                if (candidate == cutter)
+                auto it = edgeGrid.constFind(_gridKey(cx,cy));
+                if (it == edgeGrid.constEnd())
                     continue;
-                if (seen.contains(candidate.get()))
-                    continue;
-                seen.insert(candidate.get());
-                candidates.push_back(candidate);
+
+                for (const auto & candidate : it.value())
+                {
+                    if (candidate == cutter)
+                        continue;
+                    if (seen.contains(candidate.get()))
+                        continue;
+                    seen.insert(candidate.get());
+                    candidates.push_back(candidate);
+                }
             }
+        }
+
+        // oversized edges are not in any cell
+        for (const auto & candidate : std::as_const(edgeGridOversized))
+        {
+            if (candidate != cutter)
+                candidates.push_back(candidate);
+        }
+    }
+    else
+    {
+        // oversized cutter: test against every edge
+        for (const auto & candidate : std::as_const(edges))
+        {
+            if (candidate != cutter)
+                candidates.push_back(candidate);
         }
     }
 
@@ -1448,6 +1465,24 @@ void  Map::addMap(MapPtr other)
 ///
 //////////////////////////////////////////
 
+// non-finite or out-of-range points all share one cell
+void Map::gridCell(const QPointF & pt, qreal cellSize, qint64 & cx, qint64 & cy)
+{
+    qreal fx = std::floor(pt.x() / cellSize);
+    qreal fy = std::floor(pt.y() / cellSize);
+
+    if (std::abs(fx) < MAX_CELL_INDEX && std::abs(fy) < MAX_CELL_INDEX)
+    {
+        cx = static_cast<qint64>(fx);
+        cy = static_cast<qint64>(fy);
+    }
+    else
+    {
+        cx = static_cast<qint64>(MAX_CELL_INDEX);
+        cy = static_cast<qint64>(MAX_CELL_INDEX);
+    }
+}
+
 // Rebuild the spatial grid from the current vertex list.
 // Called lazily whenever gridValid is false.
 void Map::_rebuildGrid() const
@@ -1456,8 +1491,8 @@ void Map::_rebuildGrid() const
     int idx = 0;
     for (const auto & v : std::as_const(vertices))
     {
-        qint64 cx = static_cast<qint64>(std::floor(v->pt.x() / GRID_CELL));
-        qint64 cy = static_cast<qint64>(std::floor(v->pt.y() / GRID_CELL));
+        qint64 cx, cy;
+        gridCell(v->pt, GRID_CELL, cx, cy);
         vertexGrid[_gridKey(cx,cy)].push_back({idx, v});
         idx++;
     }
@@ -1475,8 +1510,8 @@ bool Map::_isVertexIndexed(const VertexPtr & v) const
     if (!gridValid)
         _rebuildGrid();
 
-    qint64 cx = static_cast<qint64>(std::floor(v->pt.x() / GRID_CELL));
-    qint64 cy = static_cast<qint64>(std::floor(v->pt.y() / GRID_CELL));
+    qint64 cx, cy;
+    gridCell(v->pt, GRID_CELL, cx, cy);
 
     auto it = vertexGrid.constFind(_gridKey(cx,cy));
     if (it == vertexGrid.constEnd())
@@ -1503,8 +1538,8 @@ VertexPtr Map::_getOrCreateVertex(const QPointF & pt)
     if (!gridValid)
         _rebuildGrid();
 
-    qint64 cx = static_cast<qint64>(std::floor(pt.x() / GRID_CELL));
-    qint64 cy = static_cast<qint64>(std::floor(pt.y() / GRID_CELL));
+    qint64 cx, cy;
+    gridCell(pt, GRID_CELL, cx, cy);
 
     // Collect every candidate in the 3x3 neighborhood (don't stop at the
     // first hit) and keep the one with the lowest insertion index, so that
@@ -1695,40 +1730,63 @@ void Map::_edgeBBox(const EdgePtr & e, qreal & minX, qreal & maxX, qreal & minY,
     }
 }
 
-void Map::_edgeCellRange(const EdgePtr & e, qint64 & cx0, qint64 & cx1, qint64 & cy0, qint64 & cy1) const
+// returns false if the edge is oversized: non-finite, out of range, or spanning more than MAX_EDGE_CELLS cells
+bool Map::_edgeCellRange(const EdgePtr & e, qint64 & cx0, qint64 & cx1, qint64 & cy0, qint64 & cy1) const
 {
     qreal minX, maxX, minY, maxY;
     _edgeBBox(e, minX, maxX, minY, maxY);
 
-    cx0 = static_cast<qint64>(std::floor(minX / edgeGridCell));
-    cx1 = static_cast<qint64>(std::floor(maxX / edgeGridCell));
-    cy0 = static_cast<qint64>(std::floor(minY / edgeGridCell));
-    cy1 = static_cast<qint64>(std::floor(maxY / edgeGridCell));
+    qreal fx0 = std::floor(minX / edgeGridCell);
+    qreal fx1 = std::floor(maxX / edgeGridCell);
+    qreal fy0 = std::floor(minY / edgeGridCell);
+    qreal fy1 = std::floor(maxY / edgeGridCell);
+
+    bool fits = std::abs(fx0) < MAX_CELL_INDEX && std::abs(fx1) < MAX_CELL_INDEX
+             && std::abs(fy0) < MAX_CELL_INDEX && std::abs(fy1) < MAX_CELL_INDEX
+             && ((fx1 - fx0 + 1) * (fy1 - fy0 + 1) <= MAX_EDGE_CELLS);
+    if (fits)
+    {
+        cx0 = static_cast<qint64>(fx0);
+        cx1 = static_cast<qint64>(fx1);
+        cy0 = static_cast<qint64>(fy0);
+        cy1 = static_cast<qint64>(fy1);
+    }
+    return fits;
 }
 
 void Map::_addEdgeToGrid(const EdgePtr & e) const
 {
     qint64 cx0, cx1, cy0, cy1;
-    _edgeCellRange(e, cx0, cx1, cy0, cy1);
-
-    for (qint64 cx = cx0; cx <= cx1; cx++)
-        for (qint64 cy = cy0; cy <= cy1; cy++)
-            edgeGrid[_gridKey(cx,cy)].push_back(e);
+    if (_edgeCellRange(e, cx0, cx1, cy0, cy1))
+    {
+        for (qint64 cx = cx0; cx <= cx1; cx++)
+            for (qint64 cy = cy0; cy <= cy1; cy++)
+                edgeGrid[_gridKey(cx,cy)].push_back(e);
+    }
+    else
+    {
+        edgeGridOversized.push_back(e);
+    }
 }
 
 void Map::_removeEdgeFromGrid(const EdgePtr & e) const
 {
     qint64 cx0, cx1, cy0, cy1;
-    _edgeCellRange(e, cx0, cx1, cy0, cy1);
-
-    for (qint64 cx = cx0; cx <= cx1; cx++)
+    if (_edgeCellRange(e, cx0, cx1, cy0, cy1))
     {
-        for (qint64 cy = cy0; cy <= cy1; cy++)
+        for (qint64 cx = cx0; cx <= cx1; cx++)
         {
-            auto it = edgeGrid.find(_gridKey(cx,cy));
-            if (it != edgeGrid.end())
-                it->removeOne(e);
+            for (qint64 cy = cy0; cy <= cy1; cy++)
+            {
+                auto it = edgeGrid.find(_gridKey(cx,cy));
+                if (it != edgeGrid.end())
+                    it->removeOne(e);
+            }
         }
+    }
+    else
+    {
+        edgeGridOversized.removeOne(e);
     }
 }
 
@@ -1755,6 +1813,7 @@ void Map::_removeEdgeFromGrid(const EdgePtr & e) const
 void Map::_rebuildEdgeGrid() const
 {
     edgeGrid.clear();
+    edgeGridOversized.clear();
 
     if (edges.isEmpty())
     {

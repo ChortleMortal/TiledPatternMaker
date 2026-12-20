@@ -1,3 +1,4 @@
+#include <QElapsedTimer>
 #include <QWindow>
 #include "gui/top/splash_screen.h"
 #include "gui/top/view_controller.h"
@@ -31,17 +32,19 @@ void SplashScreen::paintEvent(QPaintEvent*)
     p.drawText(textRect, Qt::AlignHCenter | Qt::AlignTop, m_text);
 }
 
-void SplashScreen::display(QString &  txt)
+void SplashScreen::display(QString &  txt, bool force)
 {
-    if (_disable) return;
+    if (_disable && !force) return;
 
     msgStack.push(txt);
 
     draw();
 }
 
-void SplashScreen::replace(QString &  txt)
+void SplashScreen::replace(QString &  txt, bool force)
 {
+    if (_disable && !force) return;
+
     if (!msgStack.isEmpty())
     {
         msgStack.pop();
@@ -52,18 +55,18 @@ void SplashScreen::replace(QString &  txt)
     draw();
 }
 
-void SplashScreen::display(QString &&  txt)
+void SplashScreen::display(QString &&  txt, bool force)
 {
-    if (_disable) return;
+    if (_disable && !force) return;
 
     msgStack.push(txt);
 
     draw();
 }
 
-void SplashScreen::remove()
+void SplashScreen::remove(bool force)
 {
-    if (_disable) return;
+    if (_disable && !force) return;
 
     if (!msgStack.isEmpty())
     {
@@ -101,12 +104,14 @@ void SplashScreen::draw()
 #ifdef Q_OS_LINUX
         show();
         raise();
-        if (windowHandle())
+        // wait for the window manager to expose the splash, but stop if the
+        // splash is hidden meanwhile (a re-entrant remove() from an event
+        // handled here) and never wait forever: user input is excluded
+        QElapsedTimer exposeTimer;
+        exposeTimer.start();
+        while (isVisible() && windowHandle() && !windowHandle()->isExposed() && exposeTimer.elapsed() < 1000)
         {
-            while (!windowHandle()->isExposed())
-            {
-                qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
-            }
+            qApp->processEvents(QEventLoop::ExcludeUserInputEvents, 10);
         }
         repaint();
         qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
@@ -128,15 +133,16 @@ void SplashScreen::disable(bool disable)
     if (disable)
     {
         msgStack.clear();
+        hide();
     }
 }
 
 void SplashScreen::keyPressEvent(QKeyEvent *)
 {
-    remove();
+    remove(true);
 }
 
 void SplashScreen::mousePressEvent(QMouseEvent *)
 {
-    remove();
+    remove(true);
 }

@@ -254,10 +254,9 @@ void Interlace::createStyleRepresentation()
         return;
 
     MapPtr map = getProtoMap();
-    if (!map)
-        return;
+    if (!map || map->isEmpty())
+        return;     // e.g. an empty fill range
 
-    Q_ASSERT(!map->isEmpty());
     Q_ASSERT(casings.isEmpty());
     Q_ASSERT(threads.isEmpty());
     Q_ASSERT(todo.isEmpty());

@@ -56,7 +56,7 @@ page_prototype_info:: page_prototype_info(ControlPanel * cpanel)  : panel_page(c
     vbox->addWidget(box1);
     vbox->addSpacing(9);
     vbox->addWidget(box2);
-    vbox->addStretch();
+    vbox->addStretch(1);
 }
 
 QGroupBox * page_prototype_info::buildPrototypeLayout()
@@ -241,6 +241,12 @@ void page_prototype_info::refreshSwatches()
 
 void  page_prototype_info::onRefresh()
 {
+    if (tableContents() != displayedContents)
+    {
+        populateTables();
+        return;
+    }
+
     for (int row = 0; row < protoTable->rowCount() ; row++)
     {
         QTableWidgetItem * item = protoTable->item(row,(int)ProtoCol::Proto);
@@ -273,8 +279,8 @@ void  page_prototype_info::onRefresh()
 
         bool visible = motifMaker->protoData.isVisible(timo);
 
-        QCheckBox* widget = dynamic_cast<QCheckBox*>(tileMotifTable->cellWidget(row,(int)MotifCol::TileMotif));
-        if (!widget) return;
+        QCheckBox* widget = dynamic_cast<QCheckBox*>(tileMotifTable->cellWidget(row,(int)MotifCol::Show));
+        if (!widget) continue;
         widget->setChecked(visible);
     }
 }
@@ -295,11 +301,59 @@ void page_prototype_info::populateTables()
 {
     populateProtoTable();
     populateTileMotifTable();
+    displayedContents = tableContents();
+}
+
+// what the tables show, one entry per row
+QStringList page_prototype_info::tableContents()
+{
+    QStringList contents;
+
+    const QVector<ProtoPtr> & prototypes = motifMaker->protoData.getPrototypes();
+    for (const auto & proto : std::as_const(prototypes))
+    {
+        contents << addr(proto.get()) + tilingText(proto);
+    }
+
+    for (const auto & proto : std::as_const(prototypes))
+    {
+        const TileMotifSet & timos = proto->getTileMotifs();
+        for (const auto & timo :  std::as_const(timos))
+        {
+            contents << addr(timo.get()) + tileText(timo->getTile()) + motifText(timo->getMotif());
+        }
+    }
+
+    return contents;
+}
+
+QString page_prototype_info::tilingText(ProtoPtr proto)
+{
+    TilingPtr tiling = proto->getTiling();
+    return tiling ? tiling->getVName().get() : "(none - explicit map)";
+}
+
+QString page_prototype_info::tileText(TilePtr tile)
+{
+    Q_ASSERT(tile);
+    QString astring = addr(tile.get());
+    if (tile->isRegular())
+    {
+        astring += " sides=" + QString::number(tile->numPoints());
+    }
+    return astring;
+}
+
+QString page_prototype_info::motifText(MotifPtr motif)
+{
+    Q_ASSERT(motif);
+    return addr(motif.get()) + "  " + motif->getMotifDesc();
 }
 
 void page_prototype_info::populateProtoTable()
 {
     protoTable->clearContents();
+    protoTable->setRowCount(0);
 
     const QVector<ProtoPtr> & prototypes = motifMaker->protoData.getPrototypes();
     int row = 0;
@@ -312,8 +366,7 @@ void page_prototype_info::populateProtoTable()
         item->setData(Qt::UserRole,QVariant::fromValue(WeakProtoPtr(proto)));
         protoTable->setItem(row,(int)ProtoCol::Proto,item);
 
-        TilingPtr tiling = proto->getTiling();
-        item = new QTableWidgetItem(tiling ? tiling->getVName().get() : "(none - explicit map)");
+        item = new QTableWidgetItem(tilingText(proto));
         protoTable->setItem(row,(int)ProtoCol::Tiling,item);
 
         QCheckBox * cb = new QCheckBox("Visible ");
@@ -333,6 +386,7 @@ void page_prototype_info::populateProtoTable()
 void page_prototype_info::populateTileMotifTable()
 {
     tileMotifTable->clearContents();
+    tileMotifTable->setRowCount(0);
 
     const QVector<ProtoPtr> & prototypes = motifMaker->protoData.getPrototypes();
     int row = 0;
@@ -348,27 +402,17 @@ void page_prototype_info::populateTileMotifTable()
             item->setData(Qt::UserRole,QVariant::fromValue(WeakProtoPtr(proto)));
             tileMotifTable->setItem(row,(int)MotifCol::Proto,item);
 
-            item = new QTableWidgetItem(proto->getTiling()->getVName().get());
+            item = new QTableWidgetItem(tilingText(proto));
             tileMotifTable->setItem(row,(int)MotifCol::Tiling,item);
 
             item = new QTableWidgetItem(addr(timo.get()));
             item->setData(Qt::UserRole,QVariant::fromValue(WeakTileMotifPtr(timo)));
             tileMotifTable->setItem(row,(int)MotifCol::TileMotif,item);
 
-            TilePtr fp = timo->getTile();
-            Q_ASSERT(fp);
-            QString astring = addr(fp.get());
-            if (fp->isRegular())
-            {
-                astring += " sides=" + QString::number(fp->numPoints());
-            }
-            item = new QTableWidgetItem(astring);
+            item = new QTableWidgetItem(tileText(timo->getTile()));
             tileMotifTable->setItem(row,(int)MotifCol::Tile,item);
 
-            MotifPtr motif = timo->getMotif();
-            Q_ASSERT(motif);
-            astring = addr(motif.get()) + "  " + motif->getMotifDesc();
-            item = new QTableWidgetItem(astring);
+            item = new QTableWidgetItem(motifText(timo->getMotif()));
             tileMotifTable->setItem(row,(int)MotifCol::Motif,item);
 
             QCheckBox * cb = new QCheckBox("Visible");

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <QDebug>
 #include <QDir>
 #include <QStandardPaths>
@@ -238,7 +239,6 @@ Configuration::Configuration()
     tm_snapToGrid       = s.value("snapToGrid",true).toBool();
     tm_snapOnly         = s.value("tm_snapOnly",false).toBool();
     tm_tileAnchorMode   = s.value("tm_tileAnchorMode",false).toBool();
-    tm_vectorAnchorMode = s.value("tm_vectorAnchorMode",false).toBool();
     tm_tileOpacity      = s.value("tm_tileOpacity",100).toInt();
     gridAngle           = s.value("gridAngle",30.0).toDouble();
     mapedAngle          = s.value("mapedAngle",30.0).toDouble();
@@ -408,7 +408,6 @@ void Configuration::save()
     s.setValue("snapToGrid",tm_snapToGrid);
     s.setValue("snapOnly",tm_snapOnly);
     s.setValue("tm_tileAnchorMode",tm_tileAnchorMode);
-    s.setValue("tm_vectorAnchorMode",tm_vectorAnchorMode);
     s.setValue("tm_tileOpacity",tm_tileOpacity);
     s.setValue("gridScreenSpacing",gridScreenSpacing);
     s.setValue("gridZLevel",(int)gridZLevel);
@@ -467,10 +466,11 @@ void Configuration::loadBackgroundColors()
             viewColors = s.value("viewColors3").toStringList();
     }
 
-    int i = 0;
-    for (auto & str : viewColors)
+    // settings from a version with more view types have more colors
+    int count = std::min(static_cast<int>(viewColors.size()), NUM_VIEW_TYPES);
+    for (int i = 0; i < count; i++)
     {
-        bkgdColors[i++] = str;
+        bkgdColors[i] = viewColors[i];
     }
 
 }

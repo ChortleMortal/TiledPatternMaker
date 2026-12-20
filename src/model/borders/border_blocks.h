@@ -10,6 +10,8 @@ public:
     BorderBlocks(Mosaic * parent, QSizeF sz,   QColor color, int rows, int cols, qreal width);
     BorderBlocks(Mosaic * parent, QRectF rect, QColor color, int rows, int cols, qreal width);
 
+    virtual BorderPtr clone() override;
+
     virtual void createStyleRepresentation() override;
     virtual void draw(GeoGraphics * gg) override;
 

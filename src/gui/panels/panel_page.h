@@ -81,6 +81,7 @@ protected:
     bool                      refresh;
     QString                   pageName;
     QString                   pageStatusString;
+    bool                      floatAtPanelSize = false;   // detach() resizes to the panel page area
 
 private:
     bool                      closed;

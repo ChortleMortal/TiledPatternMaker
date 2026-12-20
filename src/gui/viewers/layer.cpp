@@ -244,6 +244,7 @@ QTransform Layer::getLayerTransform()
         {
             correctLegacyCenter(getLegacyCenter());
             centerConv = false;
+            computeLayerTransform();    // the correction changed the model xform
         }
     }
     if (debug & DEBUG_LAYER) qDebug().noquote() << "Layer transform:" << layerName() << Transform::info(layerTransform);

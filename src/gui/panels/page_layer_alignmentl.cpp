@@ -40,6 +40,7 @@ page_layer_algnment::page_layer_algnment(ControlPanel * cpanel)  : panel_page(cp
     layerTable->verticalHeader()->setVisible(false);
     layerTable->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     layerTable->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    layerTable->setCapHeightToPanel(true);
 
     vbox->addLayout(hbox);
     vbox->addWidget(layerTable);

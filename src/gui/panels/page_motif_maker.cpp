@@ -33,7 +33,6 @@
 #include "model/tilings/tiling.h"
 #include "sys/enums/erender.h"
 #include "sys/geometry/map.h"
-#include "sys/geometry/map_cleanser.h"
 #include "sys/geometry/map_verifier.h"
 #include "sys/sys/fileservices.h"
 
@@ -469,8 +468,7 @@ void page_motif_maker::slot_combine()
         return;
     }
 
-    qreal tolerance = config->mapedMergeSensitivity;
-    qDebug() << "combining" << timos.size() << "maps, tolerance =" << tolerance;
+    qDebug() << "combining" << timos.size() << "maps";
 
     qsizetype sides = 0;
     TilePtr tp;
@@ -487,12 +485,9 @@ void page_motif_maker::slot_combine()
 
         auto motif = timo->getMotif();
         MapPtr map = motif->getMotifMap();
-        compositeMap->mergeMap(map,tolerance);
+        compositeMap->mergeMap(map);
     }
     Q_ASSERT(tp);
-
-    MapCleanser mc(compositeMap);
-    mc.deDuplicateVertices(tolerance);
 
     MapVerifier mv(compositeMap);
     mv.verify(true);

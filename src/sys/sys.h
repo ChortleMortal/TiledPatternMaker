@@ -106,6 +106,7 @@ public:
     static bool   primaryDisplay;
     static bool   startupAutoloading;
     static bool   tm_hideTiles;    // Tiling Maker: suppress drawing placed tiles; never persisted, always starts false
+    static bool   tm_anchorVectors; // Tiling Maker: translation-vector ends track the tiles they are on; never persisted, always starts false
     static bool   hideCircles;
     static bool   bm_editBorder;   // Border Maker: show current border's crop; never persisted, always starts false
     static bool   enableDetachedPages;

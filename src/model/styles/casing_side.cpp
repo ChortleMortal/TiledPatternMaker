@@ -41,8 +41,8 @@ void CasingSide::createSide1(const EdgePtr & edge,  qreal qwidth)
         outer = getJoinPoint(ba.before, mid, edge, qwidth, EDGE_OUTER);
         if (outer.isNull())
         {
-            outer = mid - norp;
-            inner = mid + norp;
+            outer = mid + norp;
+            inner = mid - norp;
         }
         else
         {

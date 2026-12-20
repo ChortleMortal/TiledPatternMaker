@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<!-- Written: Sun May 26 2024 05:27:19 -->
-<vector id="1" version="21">
+<!-- Written: Thu Oct 15 2026 13:49:54 -->
+<vector id="1" version="39">
 	<design>
 		<size>
 			<width>1920</width>
@@ -17,9 +17,7 @@
 			<Rot>1.553343034274953</Rot>
 			<X>0</X>
 			<Y>0</Y>
-			<Center>0,0</Center>
 		</BackgroundImage>
-		<Cleanse>c</Cleanse>
 	</design>
 	<style.Thick id="2">
 		<toolkit.GeoLayer>
@@ -27,13 +25,14 @@
 			<top__delta>0</top__delta>
 			<width__delta>0.4099999999999995</width__delta>
 			<theta__delta>0</theta__delta>
-			<center>0,0</center>
 			<Z>0</Z>
 		</toolkit.GeoLayer>
 		<style.Style>
 			<prototype id="3">
 				<app.Prototype>
 					<Tiling>vanda_base.v4</Tiling>
+					<Cleanse>c</Cleanse>
+					<Sensitivity>0.01</Sensitivity>
 					<entry>
 						<Tile id="4">
 							<regular>false</regular>
@@ -54,13 +53,11 @@
 								</Line>
 							</edges>
 						</Tile>
-						<ExplicitTile id="9" type="Explicit Tile Motif">
-							<boundarySides>3</boundarySides>
-							<boundaryScale>1</boundaryScale>
-							<boundaryRotate>0</boundaryRotate>
+						<ExplicitTile id="9" type="Adaptive Star Motif">
 							<figureScale>1</figureScale>
 							<r>0</r>
 							<n>3</n>
+							<cropToTile>f</cropToTile>
 						</ExplicitTile>
 					</entry>
 					<entry>
@@ -95,16 +92,18 @@
 								</Line>
 							</edges>
 						</Tile>
-						<ExtendedStar id="18" extendPeripherals="f" extendFreeVertices="t" connectBoundaryVertices="f">
-							<boundarySides>6</boundarySides>
-							<boundaryScale>1</boundaryScale>
-							<boundaryRotate>0</boundaryRotate>
+						<Star id="18">
 							<figureScale>0.5</figureScale>
 							<r>0</r>
 							<n>6</n>
+							<Extender extRays="f" extTips2B="t" extTips2T="f" conRays="0" stellation="0" embedBound="f" embedTile="f" fitToTile="f">
+								<boundarySides>6</boundarySides>
+								<boundaryScale>1</boundaryScale>
+								<boundaryRotate>0</boundaryRotate>
+							</Extender>
 							<d>2</d>
 							<s>1</s>
-						</ExtendedStar>
+						</Star>
 					</entry>
 				</app.Prototype>
 			</prototype>
@@ -120,23 +119,17 @@
 		</style.Thick>
 	</style.Thick>
 	<style.Filled id="19">
+		<algorithm>3</algorithm>
 		<toolkit.GeoLayer>
 			<left__delta>0</left__delta>
 			<top__delta>0</top__delta>
 			<width__delta>0.4099999999999995</width__delta>
 			<theta__delta>0</theta__delta>
-			<center>0,0</center>
 			<Z>0</Z>
 		</toolkit.GeoLayer>
 		<style.Style>
 			<prototype reference="3" />
 		</style.Style>
-		<ColorBlacks>
-			<color hide="f">#ff4faa6c</color>
-		</ColorBlacks>
-		<ColorWhites>
-			<color hide="f">#ffc2bcb0</color>
-		</ColorWhites>
 		<ColorGroup>
 			<Group hideSet="f">
 				<color hide="f">#ffc2bcb0</color>
@@ -186,53 +179,42 @@
 				<color hide="f">#ffaaaa00</color>
 				<color hide="f">#ffaa557f</color>
 			</Group>
-			<Group hideSet="f">
-				<color hide="f">#ff34554a</color>
-			</Group>
-			<Group hideSet="f">
-				<color hide="f">#ff34554a</color>
-			</Group>
-			<Group hideSet="f">
-				<color hide="f">#ff34554a</color>
-			</Group>
-			<Group hideSet="f">
-				<color hide="f">#ff34554a</color>
-			</Group>
-			<Group hideSet="f">
-				<color hide="f">#ffc2bcb0</color>
-				<color hide="f">#ffa35807</color>
-				<color hide="f">#ffaaaa00</color>
-				<color hide="f">#ffaa557f</color>
-			</Group>
-			<Group hideSet="f">
-				<color hide="f">#ffc2bcb0</color>
-				<color hide="f">#ffa35807</color>
-				<color hide="f">#ffaaaa00</color>
-				<color hide="f">#ffaa557f</color>
-			</Group>
-			<Group hideSet="f">
-				<color hide="f">#ffc2bcb0</color>
-				<color hide="f">#ffa35807</color>
-				<color hide="f">#ffaaaa00</color>
-				<color hide="f">#ffaa557f</color>
-			</Group>
-			<Group hideSet="f">
-				<color hide="f">#ffc2bcb0</color>
-				<color hide="f">#ffa35807</color>
-				<color hide="f">#ffaaaa00</color>
-				<color hide="f">#ffaa557f</color>
-			</Group>
 			<Group hideSet="t">
+				<color hide="f">#ff34554a</color>
+			</Group>
+			<Group hideSet="f">
+				<color hide="f">#ff34554a</color>
+			</Group>
+			<Group hideSet="f">
+				<color hide="f">#ff34554a</color>
+			</Group>
+			<Group hideSet="f">
+				<color hide="f">#ff34554a</color>
+			</Group>
+			<Group hideSet="f">
+				<color hide="f">#ff34554a</color>
+			</Group>
+			<Group hideSet="f">
+				<color hide="f">#ff34554a</color>
+			</Group>
+			<Group hideSet="f">
+				<color hide="f">#ffc2bcb0</color>
+				<color hide="f">#ffa35807</color>
+				<color hide="f">#ffaaaa00</color>
+				<color hide="f">#ffaa557f</color>
+			</Group>
+			<Group hideSet="f">
+				<color hide="f">#ffc2bcb0</color>
+				<color hide="f">#ffa35807</color>
+				<color hide="f">#ffaaaa00</color>
+				<color hide="f">#ffaa557f</color>
+			</Group>
+			<Group hideSet="f">
 				<color hide="f">#ffc2bcb0</color>
 				<color hide="f">#ffa35807</color>
 				<color hide="f">#ffaaaa00</color>
 				<color hide="f">#ffaa557f</color>
 			</Group>
 		</ColorGroup>
-		<style.Filled>
-			<draw__inside>true</draw__inside>
-			<draw__outside>true</draw__outside>
-			<algorithm>3</algorithm>
-		</style.Filled>
 	</style.Filled>
 </vector>

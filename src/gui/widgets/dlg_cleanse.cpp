@@ -11,8 +11,11 @@ qreal QuicksetCleanse::rvals[16]  = {1e-1,1e-2,1e-3,1e-4,1e-5,1e-6,1e-7,1e-8,1e-
 
 DlgCleanse::DlgCleanse(MapPtr map, uint level, qreal sensitivity, QWidget * parent) :  QDialog(parent)
 {
+    _sensitivity = 1e-2;   // default
+
     this->map = map;
-    this->sensitivity = sensitivity;
+    if (!Loose::zero(sensitivity,1e-17))
+         _sensitivity = sensitivity;
 
     badV0       = new QCheckBox("Remove vertices with edge count 0");
     badV1       = new QCheckBox("Remove vertices with edge count 1");
@@ -22,7 +25,7 @@ DlgCleanse::DlgCleanse(MapPtr map, uint level, qreal sensitivity, QWidget * pare
     divEdges    = new QCheckBox("Divide intersrecting edges");
     cleanEdges  = new QCheckBox("Clean edges");
 
-    sen = new DoubleSpinSet("Sensitivity", sensitivity,1e-16, 0.5);
+    sen = new DoubleSpinSet("Sensitivity", _sensitivity,1e-16, 0.5);
     sen->setSingleStep(1e-4);
 
     QPushButton * qset = new QPushButton("Qick set");
@@ -83,6 +86,19 @@ DlgCleanse::DlgCleanse(MapPtr map, uint level, qreal sensitivity, QWidget * pare
         setStatus(status1);
 }
 
+QPair<uint,qreal> DlgCleanse::getResults()
+{
+    QPair<uint,qreal> apair;
+    apair.first = fromCheckboxes();
+    if (apair.first & coalescePoints )
+        apair.second = _sensitivity;
+    else
+        apair.second = 0.0;
+
+    return apair;
+}
+
+
 void DlgCleanse::toCheckboxes(uint level)
 {
     badV0->setChecked(      level & badVertices_0);
@@ -135,9 +151,9 @@ void DlgCleanse::slot_analyse()
     setStatus(status1);
 
     // non-destructively analyse map using given sensitivity
-    auto map2 = map->copy();
+    auto map2 = map->recreate();
     MapCleanser mc(map2);
-    uint level = mc.analyze(sensitivity);
+    uint level = mc.analyze(_sensitivity);
     toCheckboxes(level);
 
     setStatus(status2);
@@ -161,7 +177,7 @@ void DlgCleanse::slot_cleanse()
     setStatus(status1);
     uint level = fromCheckboxes();
     MapCleanser mc(map);
-    mc.cleanse(level,sensitivity);
+    mc.cleanse(level,_sensitivity);
     setStatus(status2);
 
     QApplication::restoreOverrideCursor();
@@ -171,17 +187,17 @@ void DlgCleanse::slot_cleanse()
 
 void DlgCleanse::slot_mergeSensitivity(qreal r)
 {
-    sensitivity = r;
+    _sensitivity = r;
 }
 
 void DlgCleanse::slot_quickset()
 {
-    QuicksetCleanse qs(this,sensitivity);
+    QuicksetCleanse qs(this,_sensitivity);
     auto rv = qs.exec();
     if (rv == QDialog::Accepted)
     {
         qreal sens = qs.qs_sensitivity;
-        sensitivity = sens;
+        _sensitivity = sens;
         sen->setValue(sens);
         update();
     }

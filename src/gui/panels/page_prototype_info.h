@@ -70,6 +70,10 @@ protected:
     void    addSwatch(QGridLayout * grid, int row, int col, QColor & color);
     void    refreshSwatches();
     void    populateTables();
+    QStringList tableContents();
+    QString tilingText(ProtoPtr proto);
+    QString tileText(TilePtr tile);
+    QString motifText(MotifPtr motif);
     void    setProtoViewMode(eProtoViewMode mode, bool enb);
     void    pickColor(QColor & color);
 
@@ -81,5 +85,7 @@ private:
     MotifMaker          * motifMaker;
 
     QVector<std::pair<class ClickableLabel*,QColor*>> swatches;
+
+    QStringList           displayedContents;  // tableContents() when the tables were last built
 
 };

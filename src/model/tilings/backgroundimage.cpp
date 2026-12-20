@@ -353,6 +353,8 @@ void BackgroundImage::slot_mousePressed(QPointF spt, Qt::MouseButton btn)
 
     if (!viewControl()->isEnabled(Layer::Type::BkgdImage)) return;
 
+    lastDragPt = spt;
+
     if (adjuster.isActive())
     {
         if (adjuster.startDragging(spt))
@@ -368,6 +370,8 @@ void BackgroundImage::slot_mousePressed(QPointF spt, Qt::MouseButton btn)
 void BackgroundImage::slot_mouseDragged(QPointF spt)
 {
     if (!viewControl()->isEnabled(Layer::Type::BkgdImage)) return;
+
+    lastDragPt = spt;
 
     if (adjuster.isActive())
     {
@@ -386,16 +390,19 @@ void BackgroundImage::slot_mouseMoved(QPointF spt)
 
 void BackgroundImage::slot_mouseReleased(QPointF spt)
 {
+    Q_UNUSED(spt);
     if (!viewControl()->isEnabled(Layer::Type::BkgdImage)) return;
 
     if (adjuster.isActive())
     {
-        if (adjuster.endDragging(spt))
+        //if (adjuster.endDragging(spt))
+        if (adjuster.endDragging(lastDragPt))
             emit sig_updateView();
     }
     else if (cropper.isActive())
     {
-        if (cropper.endDragging(spt))
+        //if (cropper.endDragging(spt))
+        if (cropper.endDragging(lastDragPt))
             emit sig_updateView();
     }
 }

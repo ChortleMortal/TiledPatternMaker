@@ -354,7 +354,7 @@ void page_backgrounds::updateImageNameTally()
 void page_backgrounds::slot_selectBackground()
 {
     QString bkgdDir  = Sys::bkgdPhotosDir;
-    QString filename = QFileDialog::getOpenFileName(nullptr,"Select image file",bkgdDir, "Image Files (*.png *.jpg *.bmp *.jpeg)");
+    QString filename = QFileDialog::getOpenFileName(nullptr,"Select image file",bkgdDir, "Image Files (*.png *.jpg *.jpeg *.bmp *.PNG *.JPG *.JPEG *.BMP)");
     if (filename.isEmpty()) return;
 
     if (filename.contains(".heic"))
@@ -591,10 +591,20 @@ void page_backgrounds::saveModified(bool adjusted)
 {
     auto bip = Sys::backgroundImage;
     if (!bip) return;
-    
+
+    if (adjusted ? !bip->hasAdjusted() : !bip->hasCropped())
+    {
+        QMessageBox box(this);
+        box.setIcon(QMessageBox::Warning);
+        box.setText(adjusted ? "There is no keystone adjustment to save" : "There is no crop to save");
+        box.setInformativeText(adjusted ? "Press 'Complete Keystone Adjustment' first" : "Press 'Complete Image Crop' first");
+        box.exec();
+        return;
+    }
+
     Xform xf = bip->getModelXform();
 
-    QString oldname = bip->getTitle();
+    QString oldname = QFileInfo(bip->getTitle()).completeBaseName() + ".png";   // default to lossless PNG
 
     DlgName dlg;
     dlg.newEdit->setText(oldname);
@@ -607,6 +617,8 @@ void page_backgrounds::saveModified(bool adjusted)
 
     Q_ASSERT(retval == QDialog::Accepted);
     QString newName = dlg.newEdit->text();
+    if (QFileInfo(newName).suffix().isEmpty())
+        newName += ".png";                  // QImage::save picks the format from the suffix
 
     // save
     bool rv;

@@ -10,6 +10,8 @@ public:
     BorderTwoColor(Mosaic * parent, QSizeF sz,   QColor color1, QColor color2, qreal width, qreal len);
     BorderTwoColor(Mosaic * parent, QRectF rect, QColor color1, QColor color2, qreal width, qreal len);
 
+    virtual BorderPtr clone() override;
+
     virtual void createStyleRepresentation() override;
     virtual void draw(GeoGraphics * gg) override;
 

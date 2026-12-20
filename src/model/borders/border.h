@@ -6,12 +6,15 @@
 typedef std::shared_ptr<class MouseEditBorder> BorderMouseActionPtr;
 
 typedef std::shared_ptr<class Map> MapPtr;
+typedef std::shared_ptr<class Border> BorderPtr;
 
 class Border : public Style, public Crop
 {
     Q_OBJECT
 
 public:
+    virtual BorderPtr   clone() = 0;    // an unnamed copy
+
     virtual void        createStyleRepresentation() override  = 0;
     virtual void        resetStyleRepresentation()  override { styled = false; }
 
@@ -70,6 +73,7 @@ protected:
     void                  resetMouseInteraction() { mouse_interaction.reset(); }
     BorderMouseActionPtr  getMouseInteraction() { return mouse_interaction; }
 
+    void                  copyFrom(Border & other);
     void                  convertCropToModelUnits();
     void                  setBorderSize(QSize viewSize);
 

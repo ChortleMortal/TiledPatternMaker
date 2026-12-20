@@ -144,11 +144,8 @@ void TilingMakerView::draw(GeoGraphics * g2d)
                 drawTiling(g2d,set);
             }
 
-            // T0/T1/T2 are fixed canvas-space numbers, like construction lines - they were
-            // practically created relative to a tile point but don't keep tracking it afterward.
-            g2d->push(getUndistortedLayerTransform());
+            // T0/T1/T2 are model space, drawn distorted like the tiles they repeat
             drawTranslationVectors(g2d,tiling,set);
-            g2d->pop();
 
             drawTranslationAnchors(g2d);
         }
@@ -322,8 +319,7 @@ void TilingMakerView::drawTranslationVectors(GeoGraphics * g2d, TilingPtr tiling
             if (ptp)
             {
                 QTransform T = ptp->getPlacement();
-                QPointF trueCenter = T.map(ptp->getTile()->getCenter());
-                tOrigin      = undistortedScreenToModel(modelToScreen(trueCenter));
+                tOrigin      = T.map(ptp->getTile()->getCenter());
             }
         }
 
@@ -358,14 +354,14 @@ void TilingMakerView::drawTranslationVectors(GeoGraphics * g2d, QPointF t1_start
     {
         g2d->drawLine(t1_start, t1_end, pen);
         g2d->drawArrow(t1_start, t1_end, arrow_length, arrow_width, construction_color);
-        g2d->drawText(undistortedModelToScreen(t1_end) + QPointF(10,0),"T1");
+        g2d->drawText(modelToScreen(t1_end) + QPointF(10,0),"T1");
     }
 
     if (t2_start != t2_end)
     {
         g2d->drawLine(t2_start, t2_end, pen);
         g2d->drawArrow(t2_start, t2_end, arrow_length, arrow_width, construction_color);
-        g2d->drawText(undistortedModelToScreen(t2_end) + QPointF(10,0),"T2");
+        g2d->drawText(modelToScreen(t2_end) + QPointF(10,0),"T2");
     }
 }
 
@@ -579,7 +575,7 @@ void TilingMakerView::drawAnchors(GeoGraphics * g2d)
 
 void TilingMakerView::drawTranslationAnchors(GeoGraphics * g2d)
 {
-    if (!Sys::config->tm_vectorAnchorMode)
+    if (!Sys::tm_anchorVectors)
         return;
 
     QBrush brush(Qt::NoBrush);
@@ -810,6 +806,12 @@ QLineF TilingMakerView::undistortedModelToScreen(QLineF line)
     return QLineF(t.map(line.p1()), t.map(line.p2()));
 }
 
+// canvas-space point to the model point drawn at the same screen position
+QPointF TilingMakerView::undistortedToModel(QPointF pt)
+{
+    return screenToModel(undistortedModelToScreen(pt));
+}
+
 int TilingMakerView::findConstructionLineNear(QPointF spt)
 {
     return ConstructionLinesView::findLineNear(constructionLines, getUndistortedLayerTransform(), spt);
@@ -824,9 +826,9 @@ int TilingMakerView::findConstructionEndpointNear(int lineIndex, QPointF spt)
 }
 
 // finds the best snap candidate near spt: existing tile vertex/edge-midpoint/center,
-// then nearest point on any tile edge, then any construction line's endpoint or midpoint.
+// then nearest point on any tile edge (if includeTileEdges), then any construction line's endpoint or midpoint.
 // returns false (outPt untouched) if nothing is near enough.
-bool TilingMakerView::findConstructionSnapCandidate(QPointF spt, QPointF & outPt, PlacedTileSelectorPtr ignore, int excludeLineIndex)
+bool TilingMakerView::findConstructionSnapCandidate(QPointF spt, QPointF & outPt, PlacedTileSelectorPtr ignore, int excludeLineIndex, bool includeTileEdges)
 {
     constexpr qreal tolerance2 = 7.0 * 7.0;
 
@@ -842,7 +844,7 @@ bool TilingMakerView::findConstructionSnapCandidate(QPointF spt, QPointF & outPt
         return true;
     }
 
-    PlacedTileSelectorPtr esel = findEdge(spt, ignore);
+    PlacedTileSelectorPtr esel = includeTileEdges ? findEdge(spt, ignore) : PlacedTileSelectorPtr();
     if (esel)
     {
         qDebug() << "SNAP - tile edge";
@@ -1142,8 +1144,11 @@ void TilingMakerView::startMouseInteraction(QPointF spt, Qt::MouseButton mouseBu
                 else if (type == MID_POINT)
                 {
                     myMenu.addAction("Copy/Join Mid",   tilingMaker, &TilingMaker::slot_copyJoinMidPoint);
-                    myMenu.addAction("Create Anchor Here", tilingMaker, &TilingMaker::slot_createAnchor);
-                    myMenu.addAction("Remove Anchor",      tilingMaker, &TilingMaker::slot_removeAnchor);
+                    if (Sys::config->tm_tileAnchorMode)
+                    {
+                        myMenu.addAction("Create Anchor Here", tilingMaker, &TilingMaker::slot_createAnchor);
+                        myMenu.addAction("Remove Anchor",      tilingMaker, &TilingMaker::slot_removeAnchor);
+                    }
                 }
                 else if (type == EDGE)
                     myMenu.addAction("Copy/Move Edge",  tilingMaker, &TilingMaker::slot_copyJoinEdge);
@@ -1381,6 +1386,7 @@ void TilingMakerView::slot_mousePressed(QPointF spt, Qt::MouseButton btn)
         {
             sel = PlacedTileSelectorPtr();     // not a tile point - try a construction-line snap instead
             ok  = findConstructionSnapCandidate(sMousePos, originPt);
+            originPt = undistortedToModel(originPt);
         }
         if (ok)
             mouse_interaction = make_shared<DrawTranslation>(sel, originPt, sMousePos, QPen(lineColor,3));
@@ -1598,15 +1604,17 @@ void TilingMakerView::slot_mouseMoved(QPointF spt)
 
 void TilingMakerView::slot_mouseReleased(QPointF spt)
 {
+    Q_UNUSED(spt);
     if (!viewControl()->isEnabled(type())) return;
 
-    setMousePos(spt);
+    //setMousePos(spt);
 
     if (debugMouse) qDebug() << "release" << sMousePos << screenToModel(sMousePos);
 
     if (mouse_interaction)
     {
-        mouse_interaction->endDragging(spt);
+        //mouse_interaction->endDragging(spt);
+        mouse_interaction->endDragging(sMousePos);
         mouse_interaction.reset();
     }
     forceRedraw();
@@ -1633,6 +1641,7 @@ void TilingMakerView::slot_wheel_scale(uint sigid, qreal delta)
             t *= ts;
             pplacedTile->setPlacement(t);
         }
+        tilingMaker->transformTranslationVectors(ts);
 
         if (tilingMaker->getPropagate())
         {
@@ -1682,6 +1691,7 @@ void TilingMakerView::slot_wheel_rotate(uint sigid, qreal delta)
             t *= tr;
             pfp->setPlacement(t);
         }
+        tilingMaker->transformTranslationVectors(tr);
 
         if (tilingMaker->getPropagate())
         {
@@ -1733,6 +1743,7 @@ void TilingMakerView::slot_mouseTranslate(uint sigid, QPointF spt)
             t *= tt;
             placedTile->setPlacement(t);
         }
+        tilingMaker->transformTranslationVectors(tt);
 
         if (tilingMaker->getPropagate())
         {
@@ -1766,6 +1777,8 @@ void TilingMakerView::slot_mouseTranslate(uint sigid, QPointF spt)
             motifEvent.ptile  = currentTile;
             Sys::motifMaker->sm_takeUp(motifEvent);
         }
+
+        tilingMaker->propagateAnchors(currentTile);
     }   break;
 
     case TilingMaker::KeybdMode::XFormUniqueTile:

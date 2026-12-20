@@ -65,7 +65,9 @@ page_layers_tabs::~page_layers_tabs()
 
 FloatableTab * page_layers_tabs::createTab(panel_page * page)
 {
+    // the page has its own margins
     QVBoxLayout * layout = new QVBoxLayout();
+    layout->setContentsMargins(0,0,0,0);
     layout->addWidget(page);
     layout->addStretch();
 

@@ -53,9 +53,9 @@ public:
     void    appSuspendPaint(bool suspend);
     void    debugSuspendPaint(bool suspend);
 
-    void    splash_display(QString txt);
-    void    splash_replace(QString txt);
-    void    splash_remove();
+    void    splash_display(QString txt, bool force = false);
+    void    splash_replace(QString txt, bool force = false);
+    void    splash_remove(bool force = false);
     void    splash_disable(bool disable);
 
 protected:

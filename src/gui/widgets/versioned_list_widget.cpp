@@ -73,14 +73,6 @@ void LoaderListWidget::mouseDoubleClickEvent(QMouseEvent *event)
     }
 }
 
-void LoaderListWidget::keyReleaseEvent(QKeyEvent *event)
-{
-    if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)
-    {
-        emit listEnter();
-    }
-}
-
 VersionedListWidget::VersionedListWidget()
 {}
 

@@ -10,10 +10,10 @@ class SplashScreen : public QWidget
 public:
     SplashScreen();
 
-    void display(QString & txt);
-    void replace(QString & txt);
-    void display(QString && txt);
-    void remove();
+    void display(QString & txt,  bool force = false);
+    void replace(QString & txt,  bool force = false);
+    void display(QString && txt, bool force = false);
+    void remove(bool force = false);
 
     void disable(bool disable);
 

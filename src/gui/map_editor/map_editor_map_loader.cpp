@@ -64,16 +64,7 @@ MapPtr MapEditorMapLoader::loadMosaicMap(VersionedFile xfile)
             }
         }
 
-        xml_node sz = node.child("size");
-        if (sz)
-        {
-            _viewSize   = procViewSize(sz);
-            _canvasSize = procCanvasSize(sz,_viewSize);
-
-            Canvas * canvas = Sys::getActiveCanvas();
-            canvas->setCanvasSize(_canvasSize);
-            canvas->setViewSize(_viewSize);
-        }
+        // the saved <size> is ignored: loading a map does not change the view or canvas size
 
         xml_node ca = node.child("ModelSettings");
         if (ca)

@@ -376,7 +376,6 @@ void page_loaders::makeConnections()
     connect(mosaicListWidget,   &LoaderListWidget::itemEntered,     this,   &page_loaders::slot_mosaicItemEnteredToolTip);
     connect(mosaicListWidget,   &LoaderListWidget::rightClick,      this,   &page_loaders::xmlRightClick);
     connect(mosaicListWidget,   &LoaderListWidget::leftDoubleClick, this,   &page_loaders::loadMosaic);
-    connect(mosaicListWidget,   &LoaderListWidget::listEnter,       this,   &page_loaders::loadMosaic);
 
     connect(tileListWidget,     &LoaderListWidget::leftDoubleClick, this,   &page_loaders::slot_loadTiling);
     connect(tileListWidget,     &LoaderListWidget::rightClick,      this,   &page_loaders::tileRightClick);
@@ -641,8 +640,11 @@ void page_loaders::loadTiling(TilingMaker::Event event)
         return;
     }
 
+    bool addToMosaic = (event == TilingMaker::Event::LoadMulti && mosaicMaker->getMosaic()->hasContent());
+
     if (   event != TilingMaker::Event::Reload
         && event != TilingMaker::Event::LoadReplace
+        && !addToMosaic
         && !viewControl->isEnabled(Layer::Type::TilingMaker))
     {
         // delegate the view

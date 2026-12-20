@@ -129,7 +129,11 @@ void panel_page::detach(QString tname)
     }
     move(pt);
 
-    adjustSize();       // docked size
+    adjustSize();
+    if (floatAtPanelSize)
+    {
+        resize(PANEL_RHS_WIDTH, PANEL_RHS_HEIGHT);
+    }
     show();
 }
 

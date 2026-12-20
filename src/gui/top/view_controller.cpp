@@ -71,7 +71,10 @@ ViewController::~ViewController()
     }
 
     slot_unloadView();
-    unloadMakers();
+    if (Sys::systemViewController == this)
+    {
+        unloadMakers();     // the makers belong to the system view controller, not engine ones
+    }
 
     Sys::dumpRefs();
 }

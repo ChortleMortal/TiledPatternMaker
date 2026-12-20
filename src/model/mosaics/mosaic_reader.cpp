@@ -42,6 +42,7 @@
 #include "model/tilings/tiling_writer.h"
 #include "sys/geometry/loose.h"
 #include "sys/geometry/map.h"
+#include "sys/geometry/map_cleanser.h"
 #include "sys/geometry/map_verifier.h"
 #include "sys/sys/fileservices.h"
 
@@ -59,7 +60,7 @@ MosaicReader::MosaicReader(ViewController * vc)
     _version      = 0;
     _debug        = false;
     _cleanseLevel = 0;
-    _cleanseSensitivity = -1;
+    _sensitivity  = 0.0;
 }
 
 // called by page loader and by BMPEngine
@@ -346,16 +347,21 @@ void MosaicReader::processVector(xml_node & node)
         _mosaic->setPainterCrop(_painterCrop);
     }
 
-    if (_cleanseLevel > 0)
+    if (_version < 26)
     {
-        Q_ASSERT(_version < 26);
-        auto protos = _mosaic->getPrototypes();
-        for (auto & proto : protos)
+        if (_cleanseLevel > 0)
         {
-            proto->setCleanseLevel(_cleanseLevel);
-            if (!Loose::equals(_cleanseSensitivity,-1.0))
+            auto protos = _mosaic->getPrototypes();
+            for (auto & proto : protos)
             {
-                proto->setCleanseSensitivity(_cleanseSensitivity);
+                proto->setCleanseLevel(_cleanseLevel);
+                if (_cleanseLevel & coalescePoints)
+                {
+                    if (!Loose::zero(_sensitivity,1e-17))
+                        proto->setCleanseSensitivity(_sensitivity);
+                    else
+                        proto->setCleanseSensitivity(1e-2);
+                }
             }
         }
     }
@@ -434,7 +440,7 @@ void MosaicReader::processDesign(xml_node & node)
         {
             str = n.child_value();
             qreal val = str.toDouble();
-            _cleanseSensitivity = val;
+            _sensitivity = val;
         }
         else
             fail("Unexpected", str);

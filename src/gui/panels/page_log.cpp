@@ -21,6 +21,7 @@ typedef std::shared_ptr<class QTextEdit> TextEditPtr;
 
 page_log::page_log(ControlPanel * cpanel)  : panel_page(cpanel,PAGE_LOG, "Log")
 {
+    floatAtPanelSize = true;
     QHBoxLayout * hbox = new QHBoxLayout();
 
     follow = new QCheckBox("Follow tail");
@@ -86,7 +87,6 @@ page_log::page_log(ControlPanel * cpanel)  : panel_page(cpanel,PAGE_LOG, "Log")
     // creates a text edit for loads of saved logs from disk
     savedText = std::make_shared<QTextEdit>();
     savedText->setFont(fixedFont);
-    savedText->setMinimumHeight(690);
     savedText->setLineWrapMode(QTextEdit::NoWrap);
     savedText->setReadOnly(true);
     savedText->setStyleSheet("selection-color: rgb(170, 255, 0);  selection-background-color: rgb(255, 0, 0);");

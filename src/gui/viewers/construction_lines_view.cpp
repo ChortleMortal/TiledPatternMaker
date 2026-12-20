@@ -117,6 +117,8 @@ void ConstructionLinesView::slot_mousePressed(QPointF spt, Qt::MouseButton btn)
 {
     if (!isEditing()) return;
 
+    lastDragPt = spt;
+
     auto view = Sys::tilingMakerView;
     QVector<QLineF> & constructionLines = view->getConstructionLines();
     int selected = view->getSelectedConstructionLine();
@@ -172,6 +174,8 @@ void ConstructionLinesView::slot_mouseDragged(QPointF spt)
 {
     if (!isEditing()) return;
 
+    lastDragPt = spt;
+
     if (mouse_interaction)
         mouse_interaction->updateDragging(spt);
 }
@@ -192,11 +196,13 @@ void ConstructionLinesView::slot_mouseMoved(QPointF spt)
 
 void ConstructionLinesView::slot_mouseReleased(QPointF spt)
 {
+    Q_UNUSED(spt);
     if (!isEditing()) return;
 
     if (mouse_interaction)
     {
-        mouse_interaction->endDragging(spt);
+        //mouse_interaction->endDragging(spt);
+        mouse_interaction->endDragging(lastDragPt);
         mouse_interaction.reset();
     }
     forceRedraw();

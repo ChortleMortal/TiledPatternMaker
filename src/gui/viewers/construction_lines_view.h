@@ -23,6 +23,7 @@ protected:
 
     MouseActionPtr  mouse_interaction;
     int             hoverEndpoint = -1;    // 0/1 = hovering in grab-zone of selected line's endpoint, -1 = not
+    QPointF         lastDragPt;            // last press/drag screen point - used on release
 
     void iamaLayerController() override {}
 

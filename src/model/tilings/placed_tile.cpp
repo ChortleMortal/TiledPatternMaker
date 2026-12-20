@@ -66,8 +66,6 @@ void PlacedTile::setPlacement(QTransform newT)
 void PlacedTile::setTile(TilePtr tile)
 {
     this->tile = tile;
-    TilingPtr tiling = Sys::tilingMaker->getSelectedTiling();
-    tiling->setTilingViewChanged();
 }
 
 void PlacedTile::setShow(bool show)

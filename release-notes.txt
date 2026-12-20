@@ -1,3 +1,110 @@
+Version 4.3.2
+=============
+
+Version 4.3.2 is a maintenance release. It fixes crashes, hangs and drawing errors found
+since 4.3, and makes the Tiling Maker's anchors and translation vectors more dependable.
+It does not change the mosaic or tiling file formats.
+
+Tiling Maker:
+    Motifs              Editing a placed tile (from the menu or the keyboard), or excluding,
+                        including, adding or deleting one, no longer resets its motif to the
+                        tile's number of sides; an 8-point star in a square stays 8-point.
+                        Scaling or rotating a unique tile no longer leaves the Motif Maker
+                        blank.
+    Several Tilings     In a mosaic with more than one tiling, tile edits now reach the mosaic
+                        whichever tiling the Motif Maker is showing.
+    Tile Table          The table refreshes when a tile's values change, so every column
+                        sharing that tile updates without interrupting typing.
+    Anchors             Anchored translation vectors follow a dragged tile without needing
+                        Tile Anchor Mode. Anchors also follow keyboard nudges, view moves and
+                        join snaps, and translation vectors follow whole-tiling moves. Vector
+                        Anchor Mode is now "Anchor Vectors to Tiles" on the Repeat tab; it
+                        starts off and is not saved.
+    Distortion          Translation vectors now match the repeats when canvas distortion is on.
+                        The "Canvas Distortion" box is now called "Distortion".
+    Mouse               Dragging a tile corner no longer snaps to arbitrary points along tile
+                        edges. Releasing the mouse no longer shifts the result slightly; this
+                        also applies to construction lines, the Map Editor, the Crop Maker and
+                        background image adjustment.
+    Saving              A tiling with only a background image or construction lines can now be
+                        saved. When construction lines are unsaved, Save Tiling offers Cancel,
+                        Save C-lines too, or Proceed. The unsaved-changes status is reset when
+                        a tiling is loaded rather than whenever one is selected.
+    Loading             Fixed a crash when loading a tiling.
+
+Motifs and Styles:
+    Radial Extender     With several extenders, only the first one moves the motif's boundary
+                        tips. Connect method 6 no longer hangs on nearly parallel rays.
+    Motif Editor        Delete removes the extender on the current tab, not the last one.
+    Interlace/Outline   The casing is no longer drawn twisted at the ends of edges.
+    Tile Colors         A prototype crop now clips inside any existing crop instead of
+                        replacing it.
+    Star2               Fixed a crash when the number of intersects is larger than the number
+                        of sides. A branch that crosses no neighbour now ends at the tile edge.
+    Interlace           An Interlace style with nothing to draw (for example an empty fill
+                        range) no longer stops the application.
+    Motif Names         Motif types from Explicit Map onward are no longer shown with the name
+                        of the type before them, for example in the Create Worklist dialog.
+
+Mosaics:
+    Loading             Pressing Enter in the mosaic list no longer loads a mosaic, which could
+                        load it twice or reload it after a Save dialog. Load Additional keeps
+                        the mosaic view and its background image.
+    Old Mosaics         Older mosaics appear in their final position straight away, and their
+                        borders appear where they were saved.
+    Mosaic Maker        Fixed a crash when deleting a mosaic's last regular style. Delete is
+                        now disabled for that style, since a mosaic always keeps one.
+
+Borders:
+    Border Maker        Border shapes can only be dragged with Edit on. A border locked to the
+                        view size stays locked when its type or shape is changed, and is sized
+                        from the view itself. Duplicate on a border row now makes a real copy.
+
+Map Editor:
+    Loading             Loading a saved map no longer changes the view or canvas size.
+    Import Style        The style list stays up to date and no longer lists borders.
+    Merging             Composite and Combine merge vertices at a fixed tolerance; the cleanse
+                        setting no longer affects them.
+    Cleanse             Analysing a map no longer alters it. "Join colinear edges" also removes
+                        overlapping lines. Cleanse settings in older mosaic files are read and
+                        saved correctly.
+    Maps                Building a map no longer hangs when an edge is enormous or has an
+                        invalid point.
+
+Background Images:
+    Saving              Save Adjusted and Save Cropped default to PNG, so the image is no longer
+                        saved as a lossy JPEG. If there is nothing to save, a message says which
+                        step to complete first. The Save page now ticks "save background into
+                        tiling" when the background has changed, for example after Load
+                        Replace.
+    Files               On Linux, file dialogs now show images with upper-case extensions such
+                        as .JPG.
+
+Image Tools:
+    Messages            Progress messages show even when splash screens are turned off, and the
+                        progress message no longer sticks at 100%. Pressing Q in an image popup
+                        ends the stepping cycle.
+    Generating          Generating images or regenerating XML no longer empties the tilings in
+                        the main window, which could then crash the Save page.
+    Cancelling          Cancelling image generation no longer hangs the application. The
+                        completion box says "Cycle cancelled".
+
+Control Panel:
+    Prototype Info      The tables stay up to date, and the tile motif Visible check boxes are
+                        correct.
+    Layout              Color patches are no longer stretched on Prototype Info and the Border
+                        Maker. System Info and Log show their scroll bars again. The Layer
+                        Align table scrolls instead of growing, and the Layers tabs show their
+                        whole scroll bars.
+    Settings            Settings saved by a version with more view types no longer corrupt the
+                        background colours.
+
+Media:
+    Worklists           New worklist MultiplePrototypes, listing the mosaics that use more than
+                        one prototype.
+    Linux               After upgrading, the application copies the updated media into
+                        ~/Documents/TiledPatternMaker/media the first time it runs.
+
 Version 4.3
 ===========
 

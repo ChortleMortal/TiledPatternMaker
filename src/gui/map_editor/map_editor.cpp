@@ -16,7 +16,6 @@
 #include "sys/geometry/crop.h"
 #include "sys/geometry/dcel.h"
 #include "sys/geometry/map.h"
-#include "sys/geometry/map_cleanser.h"
 #include "sys/geometry/transform.h"
 
 using std::make_shared;
@@ -831,8 +830,6 @@ void MapEditor::createComposite()
     QVector<TileMotifPtr> timos;
     ProtoPtr              proto;
 
-    qreal tolerance = Sys::config->mapedMergeSensitivity;
-
     MapPtr compositeMap = std::make_shared<Map>("Composite");
 
     for (const MapEditorLayer * layer : gerUsedComposableLayers())
@@ -855,12 +852,9 @@ void MapEditor::createComposite()
 
         MapPtr map = layer->getMapedLayerMap();
         qDebug() << map->summary();
-        compositeMap->mergeMap(map,tolerance);
+        compositeMap->mergeMap(map);
         qDebug() << compositeMap->summary();
     }
-
-    MapCleanser mc(compositeMap);
-    mc.deDuplicateVertices(tolerance);
 
     MapEditorLayer & layer = getLayer(LayerId::Composite);
     layer.reset();

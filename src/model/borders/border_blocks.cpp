@@ -34,6 +34,13 @@ BorderBlocks::BorderBlocks(Mosaic *parent, QRectF rect, QColor color, int rows, 
     setRect(rect);
 }
 
+BorderPtr BorderBlocks::clone()
+{
+    auto bp = std::make_shared<BorderBlocks>(parent,QRectF(),color,rows,cols,borderWidth);
+    bp->copyFrom(*this);
+    return bp;
+}
+
 void BorderBlocks::createStyleRepresentation()
 {
     qDebug() << "BorderBlocks::construct";
@@ -43,7 +50,7 @@ void BorderBlocks::createStyleRepresentation()
 
     if (getUseViewSize())
     {
-        setBorderSize(viewControl()->viewSize());
+        setBorderSize(viewControl()->getCanvas()->getViewSize());
     }
 
     faces.clear();

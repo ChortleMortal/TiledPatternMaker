@@ -620,6 +620,9 @@ void page_map_editor::onRefresh()
         oldCropEditState = currentCropEditState;
     }
 
+    if (styleContents() != displayedStyles)
+        updateStyleSelections();
+
     tallySelects();
 
     tallyCropButtons();
@@ -874,16 +877,45 @@ void page_map_editor::refreshStatusBox()
 
 void page_map_editor::updateStyleSelections()
 {
+    StylePtr current = validStyles->currentData().value<WeakStylePtr>().lock();
+
     validStyles->clear();
-    auto mosaic             = mosaicMaker->getMosaic();
+    displayedStyles = styleContents();
+
+    auto mosaic = mosaicMaker->getMosaic();
+    if (!mosaic)
+        return;
+
     const StyleSet & styles = mosaic->getStyleSet();
     for (const StylePtr & style : styles)
     {
+        if (style->getStyleType() == STYLE_BORDER)
+            continue;   // a border has no style map
+
         QString name     = style->getStyleDesc();
         WeakStylePtr wsp = style;
         validStyles->addItem(name,QVariant::fromValue(wsp));
         validStyles->setItemData(validStyles->count() - 1, Qt::AlignCenter, Qt::TextAlignmentRole);
+        if (style == current)
+            validStyles->setCurrentIndex(validStyles->count() - 1);
     }
+}
+
+// what validStyles shows, one entry per style
+QStringList page_map_editor::styleContents()
+{
+    QStringList contents;
+
+    auto mosaic = mosaicMaker->getMosaic();
+    if (!mosaic)
+        return contents;
+
+    for (const StylePtr & style : mosaic->getStyleSet())
+    {
+        if (style->getStyleType() != STYLE_BORDER)
+            contents << addr(style.get()) + style->getStyleDesc();
+    }
+    return contents;
 }
 
 void page_map_editor::slot_chkViewMap(bool checked)
@@ -1366,10 +1398,10 @@ void page_map_editor::slot_cleanseSettings()
         return;
 
     // puts cleanse settings in config not for any map
-    level = dlg.fromCheckboxes();
-    sens  = dlg.getSsnsitivity();
-    config->mapedCleanseLevel     = level;
-    config->mapedMergeSensitivity = sens;
+    QPair<uint,qreal> results;
+    results = dlg.getResults();
+    config->mapedCleanseLevel     = results.first;
+    config->mapedMergeSensitivity = results.second;
 }
 
 void page_map_editor::slot_loadCopies(bool show)
@@ -1561,11 +1593,6 @@ void page_map_editor::importMapFile()
     tallySelects();
 
     panel->delegateView(Type::MapEditor,true);
-
-    if (viewControl->isEnabled(Type::MapEditor))
-    {
-        viewControl ->setTakerViewSize(loader.getViewSize());
-    }
 
     emit sig_updateView();
 

@@ -351,27 +351,27 @@ void ViewAccessor::unloadContent()
     }
 }
 
-void ViewAccessor::splash_display(QString txt)
+void ViewAccessor::splash_display(QString txt, bool force)
 {
     if (theView && Sys::isGuiThread())
     {
-        theView->splasher->display(txt);
+        theView->splasher->display(txt,force);
     }
 }
 
-void ViewAccessor::splash_replace(QString txt)
+void ViewAccessor::splash_replace(QString txt, bool force)
 {
     if (theView && Sys::isGuiThread())
     {
-        theView->splasher->replace(txt);
+        theView->splasher->replace(txt,force);
     }
 }
 
-void ViewAccessor::splash_remove()
+void ViewAccessor::splash_remove(bool force)
 {
     if (theView && Sys::isGuiThread())
     {
-        theView->splasher->remove();
+        theView->splasher->remove(force);
     }
 }
 

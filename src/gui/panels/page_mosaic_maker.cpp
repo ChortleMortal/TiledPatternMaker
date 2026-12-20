@@ -679,7 +679,8 @@ void page_mosaic_maker::styleChanged(int row)
         StylePtr style     = getStyleRow(row);
         StylePtr newStyle  = mosaicMaker->makeStyle(style,newType);
 
-        mosaic->replaceStyle(style,newStyle);
+        if (!mosaic->replaceStyle(style,newStyle))
+            qWarning() << "could not replace style";
     }
 
     emit sig_reconstructView();
@@ -719,9 +720,22 @@ void page_mosaic_maker::updateStyleButtons(int row)
     downBtn->setEnabled(isStyleRow);
     dupBtn->setEnabled(isStyleRow);
     // delBtn stays enabled on the info rows too - it deletes the crop/background they represent
+    // a mosaic always keeps one regular style
+    StylePtr style = getStyleRow(row);
+    bool lastRegular = false;
+    if (mosaic && style && style->getStyleType() != STYLE_BORDER)
+    {
+        int numRegular = 0;
+        for (auto & sp : mosaic->getStyleSet())
+        {
+            if (sp->getStyleType() != STYLE_BORDER)
+                numRegular++;
+        }
+        lastRegular = (numRegular == 1);
+    }
+    delBtn->setEnabled(!lastRegular);
 
     // Cleanse operates on the style's prototype map - e.g. a Border style has no prototype
-    StylePtr style = getStyleRow(row);
     pbClean->setEnabled(style && style->getPrototype());
 }
 
@@ -831,7 +845,13 @@ void  page_mosaic_maker::slot_duplicateStyle()
 
     StylePtr style2  = mosaicMaker->makeStyle(style, style->getStyleType());
     MosaicPtr mosaic = mosaicMaker->getMosaic();
-    mosaic->addStyle(style2);
+    if (style2->getStyleType() == STYLE_BORDER)
+    {
+        mosaic->addStyleOnTop(style2);     // borders paint over the styles
+        row++;                             // the original moved down a row
+    }
+    else
+        mosaic->addStyle(style2);
 
     reEnter();
 
@@ -873,10 +893,10 @@ void page_mosaic_maker::slot_setCleanse()
     if (rv != QDialog::Accepted)
         return;
 
-    level = dlg.fromCheckboxes();
-    sens  = dlg.getSsnsitivity();
-    proto->setCleanseLevel(level);
-    proto->setCleanseSensitivity(sens);
+    QPair<uint,qreal> results;
+    results = dlg.getResults();
+    proto->setCleanseLevel(results.first);
+    proto->setCleanseSensitivity(results.second);
 
     Sys::render(RENDER_RESET_PROTOTYPES);
 }

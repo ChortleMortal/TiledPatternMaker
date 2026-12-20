@@ -90,6 +90,17 @@ void Star2::buildUnitRays()
         }
     }
 
+    // a branch which crosses none ends at the tile edge
+    if (ray2.size() < 2)
+    {
+        QPointF end;
+        if (tileEdgeHit(branchRay,end))
+        {
+            ray1.addTail(QPointF(end.x(),-end.y()));
+            ray2.addTail(end);
+        }
+    }
+
     unitRays.add(ray1);
     unitRays.add(ray2);
 
@@ -114,9 +125,33 @@ void Star2::buildUnitRays()
     if (getMotifDebug() & 0x01) unitRays.debug(0);
 }
 
+// the nearest point past its start where the line crosses the tile edge
+bool Star2::tileEdgeHit(QLineF line, QPointF & hit)
+{
+    bool  found = false;
+    qreal best  = 0;
+    int   count = corners.size();
+    for (int i = 0; i < count; i++)
+    {
+        QLineF  edge(corners[i],corners[(i+1) % count]);
+        QPointF isect;
+        if (line.intersects(edge,&isect) == QLineF::BoundedIntersection)
+        {
+            qreal dist = QLineF(line.p1(),isect).length();
+            if (dist > 1e-7 && (!found || dist < best))
+            {
+                best  = dist;
+                hit   = isect;
+                found = true;
+            }
+        }
+    }
+    return found;
+}
+
 QLineF Star2::getRay(int side, qreal theta, bool sign)
 {
-    //side = modulo(side,getN());
+    side = modulo(side,getN());     // intersects may exceed the sides
 
     //qDebug() << "Ray:" << "n" << getN() << "side:" << side << "sign:" << sign << "theta" << theta;
 
