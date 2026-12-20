@@ -8,9 +8,9 @@ In porting the software from taprats I have really dissected it for my own edifi
 
 In terms of copyright, this software is freely given without warranty.  In keeping with what Craig Kaplan did, it is marked with being under the terms of GNU GPL.  
 
-Download pre-built win11 executable [here]( https://github.com/ChortleMortal/TiledPatternMaker/releases )
+Download pre-built win11 or Linux executable [here]( https://github.com/ChortleMortal/TiledPatternMaker/releases )
 
-Version 4.1 was build with Qt 6.10.2.  Builds with Qt5 are no longer supported.
+Version 4.3.2 was build with Qt 6.11  Builds with Qt5 are no longer supported.
 
 
 
